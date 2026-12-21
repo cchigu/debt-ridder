@@ -18,8 +18,7 @@ enum CategoryGroup {
   /// Counted as spending in budgets and reports.
   bool get isSpending => this == essentials || this == lifestyle || this == other;
 
-  static CategoryGroup fromName(String? name) =>
-      values.firstWhere((g) => g.name == name, orElse: () => other);
+  static CategoryGroup fromName(String? name) => values.firstWhere((g) => g.name == name, orElse: () => other);
 }
 
 class Category {
@@ -54,14 +53,7 @@ class Category {
   IconData get iconData => categoryIcons[icon] ?? Icons.label_outline;
   Color get colorValue => Color(color);
 
-  Category copyWith({
-    String? name,
-    CategoryGroup? group,
-    String? icon,
-    int? color,
-    int? order,
-    bool? hidden,
-  }) =>
+  Category copyWith({String? name, CategoryGroup? group, String? icon, int? color, int? order, bool? hidden}) =>
       Category(
         id: id,
         name: name ?? this.name,
@@ -74,25 +66,25 @@ class Category {
       );
 
   Map<String, Object?> toMap() => {
-        'name': name,
-        'group': group.name,
-        'icon': icon,
-        'color': color,
-        'order': order,
-        'hidden': hidden,
-        'builtIn': builtIn,
-      };
+    'name': name,
+    'group': group.name,
+    'icon': icon,
+    'color': color,
+    'order': order,
+    'hidden': hidden,
+    'builtIn': builtIn,
+  };
 
   factory Category.fromMap(String id, Map<String, Object?> m) => Category(
-        id: id,
-        name: (m['name'] as String?) ?? 'Category',
-        group: CategoryGroup.fromName(m['group'] as String?),
-        icon: (m['icon'] as String?) ?? 'label',
-        color: (m['color'] as num?)?.toInt() ?? 0xFF607D8B,
-        order: (m['order'] as num?)?.toInt() ?? 0,
-        hidden: (m['hidden'] as bool?) ?? false,
-        builtIn: (m['builtIn'] as bool?) ?? false,
-      );
+    id: id,
+    name: (m['name'] as String?) ?? 'Category',
+    group: CategoryGroup.fromName(m['group'] as String?),
+    icon: (m['icon'] as String?) ?? 'label',
+    color: (m['color'] as num?)?.toInt() ?? 0xFF607D8B,
+    order: (m['order'] as num?)?.toInt() ?? 0,
+    hidden: (m['hidden'] as bool?) ?? false,
+    builtIn: (m['builtIn'] as bool?) ?? false,
+  );
 }
 
 /// Every icon a category can use. Keys are stored in Firestore.

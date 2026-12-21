@@ -9,29 +9,30 @@ import '../theme.dart';
 /// Hands the signed-in person's data to every screen below it, and rebuilds
 /// them when it changes.
 class AppScope extends InheritedNotifier<FinanceData> {
-  const AppScope({super.key, required FinanceData data, required super.child})
-      : super(notifier: data);
+  const AppScope({super.key, required FinanceData data, required super.child}) : super(notifier: data);
 
-  static FinanceData of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+  static FinanceData of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
 }
 
 const _tabular = [FontFeature.tabularFigures()];
 
 /// An amount in dollars, with digits that line up in columns.
 class Money extends StatelessWidget {
-  const Money(this.cents, {super.key, this.style, this.color, this.showCents = true});
+  const Money(this.cents, {super.key, this.style, this.color, this.showCents = true, this.signed = false});
 
   final int cents;
   final TextStyle? style;
   final Color? color;
   final bool showCents;
 
+  /// Show a + on positive amounts (money in).
+  final bool signed;
+
   @override
   Widget build(BuildContext context) {
     final base = style ?? DefaultTextStyle.of(context).style;
     return Text(
-      formatCents(cents, showCents: showCents),
+      '${signed && cents > 0 ? '+' : ''}${formatCents(cents, showCents: showCents)}',
       style: base.copyWith(color: color, fontFeatures: _tabular),
     );
   }
@@ -51,10 +52,7 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              title,
-              style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary),
-            ),
+            child: Text(title, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary)),
           ),
           ?trailing,
         ],
@@ -64,19 +62,19 @@ class SectionHeader extends StatelessWidget {
 }
 
 IconData accountIcon(AccountType type) => switch (type) {
-      AccountType.checking => Icons.account_balance_outlined,
-      AccountType.savings => Icons.savings_outlined,
-      AccountType.creditCard => Icons.credit_card,
-      AccountType.personalLoan => Icons.request_quote_outlined,
-      AccountType.autoLoan => Icons.directions_car_outlined,
-      AccountType.otherLoan => Icons.receipt_long_outlined,
-    };
+  AccountType.checking => Icons.account_balance_outlined,
+  AccountType.savings => Icons.savings_outlined,
+  AccountType.creditCard => Icons.credit_card,
+  AccountType.personalLoan => Icons.request_quote_outlined,
+  AccountType.autoLoan => Icons.directions_car_outlined,
+  AccountType.otherLoan => Icons.receipt_long_outlined,
+};
 
 Color utilizationColor(ColorScheme scheme, double u) => switch (utilizationLevel(u)) {
-      UtilizationLevel.good => scheme.positive,
-      UtilizationLevel.ok => scheme.caution,
-      UtilizationLevel.high => scheme.negative,
-    };
+  UtilizationLevel.good => scheme.positive,
+  UtilizationLevel.ok => scheme.caution,
+  UtilizationLevel.high => scheme.negative,
+};
 
 /// A thin bar showing how much of a credit limit is used.
 class UtilizationBar extends StatelessWidget {

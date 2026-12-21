@@ -3,6 +3,8 @@ import 'dart:async';
 import '../logic/default_categories.dart';
 import '../models/account.dart';
 import '../models/category.dart';
+import '../models/connection.dart';
+import '../models/transaction.dart';
 
 /// Where one person's accounts and categories live. Firestore in the app; an
 /// in-memory copy in tests.
@@ -18,8 +20,22 @@ abstract class FinanceRepository {
   /// Gives a new user the starting categories. Does nothing if they have any.
   Future<void> ensureDefaultCategories();
 
+  /// Linked-account activity, newest first. Written only by the server.
+  Stream<List<Txn>> watchTransactions();
+
+  /// Linked bank logins. Written only by the server.
+  Stream<List<Connection>> watchConnections();
+
   /// A new, unused document id.
   String newId();
+}
+
+/// Newest first; on the same day, pending first.
+int compareTxns(Txn a, Txn b) {
+  final d = b.date.compareTo(a.date);
+  if (d != 0) return d;
+  if (a.pending != b.pending) return a.pending ? -1 : 1;
+  return a.id.compareTo(b.id);
 }
 
 int compareAccounts(Account a, Account b) {
@@ -41,7 +57,12 @@ int compareCategories(Category a, Category b) {
 
 /// Keeps everything in memory. Used by tests.
 class MemoryRepository implements FinanceRepository {
-  MemoryRepository({List<Account> accounts = const [], List<Category> categories = const []}) {
+  MemoryRepository({
+    List<Account> accounts = const [],
+    List<Category> categories = const [],
+    this.transactions = const [],
+    this.connections = const [],
+  }) {
     for (final a in accounts) {
       _accounts[a.id] = a;
     }
@@ -50,6 +71,8 @@ class MemoryRepository implements FinanceRepository {
     }
   }
 
+  final List<Txn> transactions;
+  final List<Connection> connections;
   final _accounts = <String, Account>{};
   final _categories = <String, Category>{};
   final _accountsCtl = StreamController<List<Account>>.broadcast();
@@ -103,6 +126,12 @@ class MemoryRepository implements FinanceRepository {
     }
     _categoriesCtl.add(categories);
   }
+
+  @override
+  Stream<List<Txn>> watchTransactions() => Stream.value([...transactions]..sort(compareTxns));
+
+  @override
+  Stream<List<Connection>> watchConnections() => Stream.value(connections);
 
   @override
   String newId() => 'id${_next++}';

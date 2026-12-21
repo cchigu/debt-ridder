@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../logic/money.dart';
 import '../models/account.dart';
 import '../theme.dart';
+import '../widgets/bank_actions.dart';
 import '../widgets/common.dart';
 import 'account_editor.dart';
 
@@ -21,41 +22,70 @@ class _AccountsScreenState extends State<AccountsScreen> {
   Widget build(BuildContext context) {
     final data = AppScope.of(context);
     final accounts = data.accounts;
+    final connections = data.connections ?? const [];
     final archived = accounts?.where((a) => a.archived).toList() ?? const [];
+    final bank = data.bank;
     return Scaffold(
-      appBar: AppBar(title: const Text('Accounts')),
+      appBar: AppBar(
+        title: const Text('Accounts'),
+        actions: [
+          IconButton(
+            tooltip: 'Add an account by hand',
+            onPressed: () => openAccountEditor(context),
+            icon: const Icon(Icons.edit_note),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => openAccountEditor(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Add account'),
+        onPressed: bank == null ? () => openAccountEditor(context) : () => linkBank(context),
+        icon: Icon(bank == null ? Icons.add : Icons.add_link),
+        label: Text(bank == null ? 'Add account' : 'Link a bank'),
       ),
       body: accounts == null
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.only(bottom: 96),
-              children: [
-                for (final kind in AccountKind.values)
-                  ..._section(context, kind, accounts.where((a) => !a.archived && a.kind == kind).toList()),
-                if (accounts.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Text(
-                      'No accounts yet. Tap Add account to type in a card, loan or bank account.',
-                      textAlign: TextAlign.center,
+          : RefreshIndicator(
+              onRefresh: () async {
+                if (bank == null || connections.isEmpty) return;
+                try {
+                  await bank.refresh();
+                } catch (e) {
+                  if (context.mounted) toast(context, 'Couldn\'t refresh: $e');
+                }
+              },
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(bottom: 96),
+                children: [
+                  if (connections.isNotEmpty) ...[
+                    const SectionHeader('Linked banks'),
+                    for (final c in connections) ConnectionTile(connection: c),
+                  ],
+                  for (final kind in AccountKind.values)
+                    ..._section(context, kind, accounts.where((a) => !a.archived && a.kind == kind).toList()),
+                  if (accounts.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Text(
+                        bank == null
+                            ? 'No accounts yet. Tap Add account to type in a card, loan or bank account.'
+                            : 'No accounts yet. Tap Link a bank to bring in your cards, loans and bank accounts '
+                                  'automatically, or the pencil at the top to type one in.',
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                  ),
-                if (archived.isNotEmpty) ...[
-                  SectionHeader(
-                    'Archived (${archived.length})',
-                    trailing: TextButton(
-                      onPressed: () => setState(() => _showArchived = !_showArchived),
-                      child: Text(_showArchived ? 'Hide' : 'Show'),
+                  if (archived.isNotEmpty) ...[
+                    SectionHeader(
+                      'Archived (${archived.length})',
+                      trailing: TextButton(
+                        onPressed: () => setState(() => _showArchived = !_showArchived),
+                        child: Text(_showArchived ? 'Hide' : 'Show'),
+                      ),
                     ),
-                  ),
-                  if (_showArchived)
-                    for (final a in archived) AccountTile(account: a),
+                    if (_showArchived)
+                      for (final a in archived) AccountTile(account: a),
+                  ],
                 ],
-              ],
+              ),
             ),
     );
   }
@@ -89,6 +119,7 @@ class AccountTile extends StatelessWidget {
     final scheme = theme.colorScheme;
     final a = account;
     final details = <String>[
+      if (a.isLinked) 'Linked',
       if (a.institution.isNotEmpty) a.institution,
       if (a.isDebt && a.apr != null) '${formatApr(a.apr!)} APR',
       if (a.isCard && a.promoActive(DateTime.now())) '${formatApr(a.promoApr!)} promo',
@@ -134,5 +165,10 @@ class AccountTile extends StatelessWidget {
 /// 1 → 1st, 22 → 22nd, 13 → 13th.
 String ordinal(int n) {
   if (n % 100 >= 11 && n % 100 <= 13) return '${n}th';
-  return switch (n % 10) { 1 => '${n}st', 2 => '${n}nd', 3 => '${n}rd', _ => '${n}th' };
+  return switch (n % 10) {
+    1 => '${n}st',
+    2 => '${n}nd',
+    3 => '${n}rd',
+    _ => '${n}th',
+  };
 }

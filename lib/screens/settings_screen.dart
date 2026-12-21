@@ -70,13 +70,6 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ),
-          const SectionHeader('Bank connections'),
-          const ListTile(
-            leading: Icon(Icons.link),
-            title: Text('Link banks and cards'),
-            subtitle: Text('Coming in the next update. For now, add accounts by hand.'),
-            enabled: false,
-          ),
           const SectionHeader('About'),
           const ListTile(
             leading: Icon(Icons.info_outline),

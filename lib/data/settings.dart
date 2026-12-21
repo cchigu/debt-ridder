@@ -5,9 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 class Settings extends ChangeNotifier {
   Settings(this._prefs) : _themeMode = _readTheme(_prefs);
 
-  static Future<Settings> load() async => Settings(await SharedPreferencesWithCache.create(
-        cacheOptions: const SharedPreferencesWithCacheOptions(allowList: {_themeKey}),
-      ));
+  static Future<Settings> load() async => Settings(
+    await SharedPreferencesWithCache.create(
+      cacheOptions: const SharedPreferencesWithCacheOptions(allowList: {_themeKey}),
+    ),
+  );
 
   static const _themeKey = 'themeMode';
   final SharedPreferencesWithCache _prefs;

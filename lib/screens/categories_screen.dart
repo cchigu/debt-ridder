@@ -44,14 +44,12 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           : ListView(
               padding: const EdgeInsets.only(bottom: 96),
               children: [
-                for (final group in CategoryGroup.values) ...() {
-                  final list = categories.where((c) => c.group == group && (_showHidden || !c.hidden)).toList();
-                  if (list.isEmpty) return const <Widget>[];
-                  return [
-                    SectionHeader(group.label),
-                    for (final c in list) CategoryTile(category: c),
-                  ];
-                }(),
+                for (final group in CategoryGroup.values)
+                  ...() {
+                    final list = categories.where((c) => c.group == group && (_showHidden || !c.hidden)).toList();
+                    if (list.isEmpty) return const <Widget>[];
+                    return [SectionHeader(group.label), for (final c in list) CategoryTile(category: c)];
+                  }(),
               ],
             ),
     );
@@ -82,14 +80,16 @@ class CategoryTile extends StatelessWidget {
 
 Future<void> openCategoryEditor(BuildContext context, {Category? category}) {
   final data = AppScope.of(context);
-  return Navigator.of(context).push(MaterialPageRoute(
-    fullscreenDialog: category == null,
-    builder: (_) => CategoryEditor(
-      repo: data.repo,
-      category: category,
-      nextOrder: (data.categories ?? const []).fold<int>(0, (m, c) => c.order > m ? c.order : m) + 1,
+  return Navigator.of(context).push(
+    MaterialPageRoute(
+      fullscreenDialog: category == null,
+      builder: (_) => CategoryEditor(
+        repo: data.repo,
+        category: category,
+        nextOrder: (data.categories ?? const []).fold<int>(0, (m, c) => c.order > m ? c.order : m) + 1,
+      ),
     ),
-  ));
+  );
 }
 
 class CategoryEditor extends StatefulWidget {
@@ -136,9 +136,11 @@ class _CategoryEditorState extends State<CategoryEditor> {
 
   void _write(Future<void> write) {
     final messenger = ScaffoldMessenger.of(context);
-    unawaited(write.catchError((Object e) {
-      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t save: $e')));
-    }));
+    unawaited(
+      write.catchError((Object e) {
+        messenger.showSnackBar(SnackBar(content: Text('Couldn\'t save: $e')));
+      }),
+    );
   }
 
   void _save() {
@@ -219,9 +221,7 @@ class _CategoryEditorState extends State<CategoryEditor> {
             DropdownButtonFormField<CategoryGroup>(
               initialValue: _group,
               decoration: const InputDecoration(labelText: 'Group'),
-              items: [
-                for (final g in CategoryGroup.values) DropdownMenuItem(value: g, child: Text(g.label)),
-              ],
+              items: [for (final g in CategoryGroup.values) DropdownMenuItem(value: g, child: Text(g.label))],
               onChanged: (g) => setState(() => _group = g ?? _group),
             ),
             Padding(
@@ -269,9 +269,11 @@ class _CategoryEditorState extends State<CategoryEditor> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Hidden'),
-              subtitle: Text(existing?.builtIn == true
-                  ? 'Built-in categories can be hidden but not deleted.'
-                  : 'Keep it, but leave it out of pickers.'),
+              subtitle: Text(
+                existing?.builtIn == true
+                    ? 'Built-in categories can be hidden but not deleted.'
+                    : 'Keep it, but leave it out of pickers.',
+              ),
               value: _hidden,
               onChanged: (v) => setState(() => _hidden = v),
             ),
@@ -283,11 +285,11 @@ class _CategoryEditorState extends State<CategoryEditor> {
 }
 
 String _groupHelp(CategoryGroup g) => switch (g) {
-      CategoryGroup.income => 'Money coming in.',
-      CategoryGroup.essentials => 'Spending you can\'t easily skip.',
-      CategoryGroup.lifestyle => 'Spending you choose.',
-      CategoryGroup.debt => 'Payments toward cards and loans. Not counted as spending.',
-      CategoryGroup.savings => 'Money set aside. Not counted as spending.',
-      CategoryGroup.transfers => 'Moving money between your own accounts. Not counted, so nothing is counted twice.',
-      CategoryGroup.other => 'Counted as spending.',
-    };
+  CategoryGroup.income => 'Money coming in.',
+  CategoryGroup.essentials => 'Spending you can\'t easily skip.',
+  CategoryGroup.lifestyle => 'Spending you choose.',
+  CategoryGroup.debt => 'Payments toward cards and loans. Not counted as spending.',
+  CategoryGroup.savings => 'Money set aside. Not counted as spending.',
+  CategoryGroup.transfers => 'Moving money between your own accounts. Not counted, so nothing is counted twice.',
+  CategoryGroup.other => 'Counted as spending.',
+};

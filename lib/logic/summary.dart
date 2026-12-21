@@ -74,8 +74,7 @@ class Summary {
 
   /// Overall card balance as a share of overall limit, counting only cards
   /// with a limit. Null when no card has one.
-  double? get utilization =>
-      cardLimitCents <= 0 ? null : limitedCardBalanceCents / cardLimitCents;
+  double? get utilization => cardLimitCents <= 0 ? null : limitedCardBalanceCents / cardLimitCents;
 }
 
 class DueItem {

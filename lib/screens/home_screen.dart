@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../data/finance_data.dart';
 import '../logic/money.dart';
 import '../logic/summary.dart';
 import '../theme.dart';
+import '../widgets/bank_actions.dart';
 import '../widgets/common.dart';
 import 'account_editor.dart';
 
@@ -25,19 +27,20 @@ class HomeScreen extends StatelessWidget {
       body: data.error != null && accounts == null
           ? _Message('Couldn\'t load your accounts.\n${data.error}')
           : active == null
-              ? const Center(child: CircularProgressIndicator())
-              : active.isEmpty
-                  ? const _Empty()
-                  : _Overview(summary: Summary.of(active, now), today: now),
+          ? const Center(child: CircularProgressIndicator())
+          : active.isEmpty
+          ? const _Empty()
+          : _Overview(summary: Summary.of(active, now), today: now, data: data),
     );
   }
 }
 
 class _Overview extends StatelessWidget {
-  const _Overview({required this.summary, required this.today});
+  const _Overview({required this.summary, required this.today, required this.data});
 
   final Summary summary;
   final DateTime today;
+  final FinanceData data;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +51,24 @@ class _Overview extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
+        for (final c in (data.connections ?? const []).where((c) => c.needsAttention)) ...[
+          Card(
+            color: scheme.errorContainer,
+            child: ListTile(
+              leading: Icon(Icons.sync_problem, color: scheme.onErrorContainer),
+              title: Text(
+                '${c.institutionName}: ${c.newAccountsAvailable && !c.status.fixedBySignIn ? 'new accounts available' : c.status.label.toLowerCase()}',
+                style: TextStyle(color: scheme.onErrorContainer),
+              ),
+              subtitle: Text(
+                'Balances may be out of date until it\'s fixed.',
+                style: TextStyle(color: scheme.onErrorContainer),
+              ),
+              onTap: () => showConnectionSheet(context, c),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         Card(
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -138,9 +159,7 @@ class _Overview extends StatelessWidget {
           const SectionHeader('Coming up'),
           Card(
             child: Column(
-              children: [
-                for (final item in s.upcoming.take(6)) _DueTile(item: item, today: today),
-              ],
+              children: [for (final item in s.upcoming.take(6)) _DueTile(item: item, today: today)],
             ),
           ),
         ],
@@ -229,16 +248,26 @@ class _Empty extends StatelessWidget {
             Text('Add your cards and loans', style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),
             Text(
-              'Start with balances, APRs and due dates. Linking your banks comes in the next update.',
+              'Link your bank and card logins and Debt Ridder fills in balances, APRs and due dates. '
+              'You can also type accounts in by hand.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: () => openAccountEditor(context),
-              icon: const Icon(Icons.add),
-              label: const Text('Add an account'),
-            ),
+            if (AppScope.of(context).bank != null) ...[
+              FilledButton.icon(
+                onPressed: () => linkBank(context),
+                icon: const Icon(Icons.add_link),
+                label: const Text('Link a bank'),
+              ),
+              const SizedBox(height: 8),
+              TextButton(onPressed: () => openAccountEditor(context), child: const Text('Add one by hand')),
+            ] else
+              FilledButton.icon(
+                onPressed: () => openAccountEditor(context),
+                icon: const Icon(Icons.add),
+                label: const Text('Add an account'),
+              ),
           ],
         ),
       ),
@@ -251,6 +280,10 @@ class _Message extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) =>
-      Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(text, textAlign: TextAlign.center)));
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Text(text, textAlign: TextAlign.center),
+    ),
+  );
 }

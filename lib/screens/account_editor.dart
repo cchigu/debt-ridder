@@ -12,10 +12,12 @@ import '../widgets/common.dart';
 /// Opens the form to add an account, or edit [account].
 Future<void> openAccountEditor(BuildContext context, {Account? account}) {
   final repo = AppScope.of(context).repo;
-  return Navigator.of(context).push(MaterialPageRoute(
-    fullscreenDialog: account == null,
-    builder: (_) => AccountEditor(repo: repo, account: account),
-  ));
+  return Navigator.of(context).push(
+    MaterialPageRoute(
+      fullscreenDialog: account == null,
+      builder: (_) => AccountEditor(repo: repo, account: account),
+    ),
+  );
 }
 
 class AccountEditor extends StatefulWidget {
@@ -33,8 +35,7 @@ class AccountEditor extends StatefulWidget {
 class _AccountEditorState extends State<AccountEditor> {
   final _form = GlobalKey<FormState>();
   late AccountType _type;
-  late final TextEditingController _name, _institution, _mask, _balance, _limit, _apr, _min, _due, _close,
-      _promoApr;
+  late final TextEditingController _name, _institution, _mask, _balance, _limit, _apr, _min, _due, _close, _promoApr;
   late bool _hasPromo;
   DateTime? _promoEnds;
   late bool _deferred;
@@ -71,6 +72,11 @@ class _AccountEditorState extends State<AccountEditor> {
     }
     super.dispose();
   }
+
+  /// Filled by the bank, so read-only here (the next sync would overwrite it).
+  bool _locked(String field) => widget.account?.fromBank(field) ?? false;
+
+  bool get _linked => widget.account?.isLinked ?? false;
 
   bool get _isDebt => _type.kind != AccountKind.cash;
   bool get _isCard => _type.kind == AccountKind.card;
@@ -109,9 +115,11 @@ class _AccountEditorState extends State<AccountEditor> {
   /// don't wait for it; just report a failure if one comes.
   void _write(Future<void> write) {
     final messenger = ScaffoldMessenger.of(context);
-    unawaited(write.catchError((Object e) {
-      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t save: $e')));
-    }));
+    unawaited(
+      write.catchError((Object e) {
+        messenger.showSnackBar(SnackBar(content: Text('Couldn\'t save: $e')));
+      }),
+    );
   }
 
   Future<void> _delete() async {
@@ -156,7 +164,7 @@ class _AccountEditorState extends State<AccountEditor> {
       appBar: AppBar(
         title: Text(_editing ? 'Edit account' : 'Add account'),
         actions: [
-          if (_editing)
+          if (_editing && !_linked)
             IconButton(tooltip: 'Delete', onPressed: _delete, icon: const Icon(Icons.delete_outline)),
           TextButton(onPressed: _save, child: const Text('Save')),
         ],
@@ -166,12 +174,23 @@ class _AccountEditorState extends State<AccountEditor> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 48),
           children: [
+            if (_linked) ...[
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.link),
+                  title: Text('Linked to ${widget.account!.institution}'),
+                  subtitle: const Text(
+                    'Grey fields update from your bank. Fill in anything it doesn\'t send, '
+                    'like a promo end date.',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
             DropdownButtonFormField<AccountType>(
               initialValue: _type,
               decoration: const InputDecoration(labelText: 'Type'),
-              items: [
-                for (final t in AccountType.values) DropdownMenuItem(value: t, child: Text(t.label)),
-              ],
+              items: [for (final t in AccountType.values) DropdownMenuItem(value: t, child: Text(t.label))],
               onChanged: (t) => setState(() => _type = t ?? _type),
             ),
             gap,
@@ -192,6 +211,7 @@ class _AccountEditorState extends State<AccountEditor> {
                   flex: 3,
                   child: TextFormField(
                     controller: _institution,
+                    enabled: !_linked,
                     textCapitalization: TextCapitalization.words,
                     decoration: const InputDecoration(labelText: 'Bank or issuer', hintText: 'e.g. Chase'),
                   ),
@@ -201,6 +221,7 @@ class _AccountEditorState extends State<AccountEditor> {
                   flex: 2,
                   child: TextFormField(
                     controller: _mask,
+                    enabled: !_linked,
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
                     decoration: const InputDecoration(labelText: 'Last 4'),
@@ -212,31 +233,58 @@ class _AccountEditorState extends State<AccountEditor> {
             _AmountField(
               key: const Key('balance'),
               controller: _balance,
+              enabled: !_locked('balanceCents'),
               label: _isDebt ? 'Amount owed' : 'Balance',
               required: true,
               allowNegative: !_isDebt,
             ),
             if (_isCard) ...[
               gap,
-              _AmountField(key: const Key('limit'), controller: _limit, label: 'Credit limit', positive: true),
+              _AmountField(
+                key: const Key('limit'),
+                controller: _limit,
+                label: 'Credit limit',
+                positive: true,
+                enabled: !_locked('creditLimitCents'),
+              ),
             ],
             if (_isDebt) ...[
               gap,
               Row(
                 children: [
-                  Expanded(child: _AprField(key: const Key('apr'), controller: _apr, label: 'APR')),
+                  Expanded(
+                    child: _AprField(key: const Key('apr'), controller: _apr, label: 'APR', enabled: !_locked('apr')),
+                  ),
                   const SizedBox(width: 12),
-                  Expanded(child: _AmountField(key: const Key('min'), controller: _min, label: 'Minimum payment')),
+                  Expanded(
+                    child: _AmountField(
+                      key: const Key('min'),
+                      controller: _min,
+                      label: 'Minimum payment',
+                      enabled: !_locked('minPaymentCents'),
+                    ),
+                  ),
                 ],
               ),
               gap,
               Row(
                 children: [
-                  Expanded(child: _DayField(key: const Key('due'), controller: _due, label: 'Due day')),
+                  Expanded(
+                    child: _DayField(
+                      key: const Key('due'),
+                      controller: _due,
+                      label: 'Due day',
+                      enabled: !_locked('dueDay'),
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: _isCard
-                        ? _DayField(controller: _close, label: 'Statement closes')
+                        ? _DayField(
+                            controller: _close,
+                            label: 'Statement closes',
+                            enabled: !_locked('statementCloseDay'),
+                          )
                         : const SizedBox.shrink(),
                   ),
                 ],
@@ -256,12 +304,19 @@ class _AccountEditorState extends State<AccountEditor> {
                 title: const Text('Promo rate'),
                 subtitle: const Text('A lower rate (often 0%) for a limited time'),
                 value: _hasPromo,
-                onChanged: (v) => setState(() => _hasPromo = v),
+                onChanged: _locked('promoApr') ? null : (v) => setState(() => _hasPromo = v),
               ),
               if (_hasPromo) ...[
                 Row(
                   children: [
-                    Expanded(child: _AprField(controller: _promoApr, label: 'Promo APR', required: true)),
+                    Expanded(
+                      child: _AprField(
+                        controller: _promoApr,
+                        label: 'Promo APR',
+                        required: true,
+                        enabled: !_locked('promoApr'),
+                      ),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: InkWell(
@@ -317,70 +372,83 @@ class _AmountField extends StatelessWidget {
     this.required = false,
     this.allowNegative = false,
     this.positive = false,
+    this.enabled = true,
   });
 
   final TextEditingController controller;
   final String label;
   final bool required;
   final bool allowNegative;
+  final bool enabled;
 
   /// Must be more than zero (a credit limit).
   final bool positive;
 
   @override
   Widget build(BuildContext context) => TextFormField(
-        controller: controller,
-        keyboardType: TextInputType.numberWithOptions(decimal: true, signed: allowNegative),
-        decoration: InputDecoration(labelText: label, prefixText: r'$ '),
-        validator: (v) {
-          final text = v?.trim() ?? '';
-          if (text.isEmpty) return required ? 'Enter an amount' : null;
-          final cents = parseCents(text);
-          if (cents == null) return 'Not a valid amount';
-          if (cents < 0 && !allowNegative) return 'Can\'t be negative';
-          if (positive && cents == 0) return 'Must be more than \$0';
-          return null;
-        },
-      );
+    controller: controller,
+    enabled: enabled,
+    keyboardType: TextInputType.numberWithOptions(decimal: true, signed: allowNegative),
+    decoration: InputDecoration(labelText: label, prefixText: r'$ '),
+    validator: (v) {
+      final text = v?.trim() ?? '';
+      if (text.isEmpty) return required ? 'Enter an amount' : null;
+      final cents = parseCents(text);
+      if (cents == null) return 'Not a valid amount';
+      if (cents < 0 && !allowNegative) return 'Can\'t be negative';
+      if (positive && cents == 0) return 'Must be more than \$0';
+      return null;
+    },
+  );
 }
 
 class _AprField extends StatelessWidget {
-  const _AprField({super.key, required this.controller, required this.label, this.required = false});
+  const _AprField({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.required = false,
+    this.enabled = true,
+  });
 
   final TextEditingController controller;
   final String label;
   final bool required;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) => TextFormField(
-        controller: controller,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: InputDecoration(labelText: label, suffixText: '%'),
-        validator: (v) {
-          final text = v?.trim() ?? '';
-          if (text.isEmpty) return required ? 'Enter a rate' : null;
-          return parseApr(text) == null ? 'Between 0 and 100' : null;
-        },
-      );
+    controller: controller,
+    enabled: enabled,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    decoration: InputDecoration(labelText: label, suffixText: '%'),
+    validator: (v) {
+      final text = v?.trim() ?? '';
+      if (text.isEmpty) return required ? 'Enter a rate' : null;
+      return parseApr(text) == null ? 'Between 0 and 100' : null;
+    },
+  );
 }
 
 class _DayField extends StatelessWidget {
-  const _DayField({super.key, required this.controller, required this.label});
+  const _DayField({super.key, required this.controller, required this.label, this.enabled = true});
 
   final TextEditingController controller;
   final String label;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) => TextFormField(
-        controller: controller,
-        keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
-        decoration: InputDecoration(labelText: label),
-        validator: (v) {
-          final text = v?.trim() ?? '';
-          if (text.isEmpty) return null;
-          final n = int.tryParse(text);
-          return (n == null || n < 1 || n > 31) ? '1 to 31' : null;
-        },
-      );
+    controller: controller,
+    enabled: enabled,
+    keyboardType: TextInputType.number,
+    inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
+    decoration: InputDecoration(labelText: label),
+    validator: (v) {
+      final text = v?.trim() ?? '';
+      if (text.isEmpty) return null;
+      final n = int.tryParse(text);
+      return (n == null || n < 1 || n > 31) ? '1 to 31' : null;
+    },
+  );
 }

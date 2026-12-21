@@ -11,6 +11,7 @@ import 'firebase_options.dart';
 import 'screens/shell.dart';
 import 'screens/sign_in_screen.dart';
 import 'services/auth.dart';
+import 'services/bank.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
 
@@ -71,11 +72,13 @@ class _SignedInState extends State<_SignedIn> {
   void initState() {
     super.initState();
     final repo = FirestoreRepository(widget.uid);
-    _data = FinanceData(repo);
+    _data = FinanceData(repo, bank: PlaidBankService());
     // First sign-in: start with the default categories.
-    unawaited(repo.ensureDefaultCategories().catchError((Object _) {
-      // Offline on first launch; tried again next time.
-    }));
+    unawaited(
+      repo.ensureDefaultCategories().catchError((Object _) {
+        // Offline on first launch; tried again next time.
+      }),
+    );
   }
 
   @override
@@ -85,6 +88,8 @@ class _SignedInState extends State<_SignedIn> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      AppScope(data: _data, child: Shell(auth: widget.auth, settings: widget.settings));
+  Widget build(BuildContext context) => AppScope(
+    data: _data,
+    child: Shell(auth: widget.auth, settings: widget.settings),
+  );
 }

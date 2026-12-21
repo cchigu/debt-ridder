@@ -12,8 +12,7 @@ enum AccountType {
   final String label;
   final AccountKind kind;
 
-  static AccountType fromName(String? name) =>
-      values.firstWhere((t) => t.name == name, orElse: () => checking);
+  static AccountType fromName(String? name) => values.firstWhere((t) => t.name == name, orElse: () => checking);
 }
 
 enum AccountKind {
@@ -46,6 +45,10 @@ class Account {
     this.source = AccountSource.manual,
     this.archived = false,
     this.updatedAt,
+    this.itemId,
+    this.plaidFields = const {},
+    this.availableCents,
+    this.lastStatementBalanceCents,
   });
 
   final String id;
@@ -87,6 +90,24 @@ class Account {
   final bool archived;
   final DateTime? updatedAt;
 
+  // Filled by the server for linked accounts; never written by the app.
+
+  /// The Plaid connection (bank login) this account came from.
+  final String? itemId;
+
+  /// Fields the bank supplied, e.g. {'balanceCents', 'apr'}. The app shows
+  /// them read-only, since the next sync would overwrite an edit.
+  final Set<String> plaidFields;
+
+  /// Cash accounts: what can be spent now (balance minus pending).
+  final int? availableCents;
+
+  /// Cards: the last statement's balance. Paying this avoids interest.
+  final int? lastStatementBalanceCents;
+
+  bool get isLinked => source == AccountSource.plaid;
+  bool fromBank(String field) => plaidFields.contains(field);
+
   AccountKind get kind => type.kind;
   bool get isDebt => kind != AccountKind.cash;
   bool get isCard => kind == AccountKind.card;
@@ -109,73 +130,74 @@ class Account {
   /// Name with the last 4 digits, e.g. "Freedom ··1234".
   String get displayName => mask.isEmpty ? name : '$name ··$mask';
 
-  Account copyWith({
-    String? id,
-    String? name,
-    AccountType? type,
-    int? balanceCents,
-    bool? archived,
-  }) =>
-      Account(
-        id: id ?? this.id,
-        name: name ?? this.name,
-        type: type ?? this.type,
-        balanceCents: balanceCents ?? this.balanceCents,
-        institution: institution,
-        mask: mask,
-        creditLimitCents: creditLimitCents,
-        apr: apr,
-        minPaymentCents: minPaymentCents,
-        dueDay: dueDay,
-        statementCloseDay: statementCloseDay,
-        promoApr: promoApr,
-        promoEnds: promoEnds,
-        deferredInterest: deferredInterest,
-        source: source,
-        archived: archived ?? this.archived,
-        updatedAt: updatedAt,
-      );
+  Account copyWith({String? id, String? name, AccountType? type, int? balanceCents, bool? archived}) => Account(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    type: type ?? this.type,
+    balanceCents: balanceCents ?? this.balanceCents,
+    institution: institution,
+    mask: mask,
+    creditLimitCents: creditLimitCents,
+    apr: apr,
+    minPaymentCents: minPaymentCents,
+    dueDay: dueDay,
+    statementCloseDay: statementCloseDay,
+    promoApr: promoApr,
+    promoEnds: promoEnds,
+    deferredInterest: deferredInterest,
+    source: source,
+    archived: archived ?? this.archived,
+    updatedAt: updatedAt,
+    itemId: itemId,
+    plaidFields: plaidFields,
+    availableCents: availableCents,
+    lastStatementBalanceCents: lastStatementBalanceCents,
+  );
 
+  /// What the app writes, merged into the document so the server's own
+  /// fields (itemId, plaidFields, ...) stay.
   Map<String, Object?> toMap() => {
-        'name': name,
-        'type': type.name,
-        'balanceCents': balanceCents,
-        'institution': institution,
-        'mask': mask,
-        'creditLimitCents': creditLimitCents,
-        'apr': apr,
-        'minPaymentCents': minPaymentCents,
-        'dueDay': dueDay,
-        'statementCloseDay': statementCloseDay,
-        'promoApr': promoApr,
-        'promoEnds': promoEnds == null ? null : _dateKey(promoEnds!),
-        'deferredInterest': deferredInterest,
-        'source': source.name,
-        'archived': archived,
-        'updatedAt': updatedAt?.millisecondsSinceEpoch,
-      };
+    'name': name,
+    'type': type.name,
+    'balanceCents': balanceCents,
+    'institution': institution,
+    'mask': mask,
+    'creditLimitCents': creditLimitCents,
+    'apr': apr,
+    'minPaymentCents': minPaymentCents,
+    'dueDay': dueDay,
+    'statementCloseDay': statementCloseDay,
+    'promoApr': promoApr,
+    'promoEnds': promoEnds == null ? null : _dateKey(promoEnds!),
+    'deferredInterest': deferredInterest,
+    'source': source.name,
+    'archived': archived,
+    'updatedAt': updatedAt?.millisecondsSinceEpoch,
+  };
 
   factory Account.fromMap(String id, Map<String, Object?> m) => Account(
-        id: id,
-        name: (m['name'] as String?) ?? 'Account',
-        type: AccountType.fromName(m['type'] as String?),
-        balanceCents: _int(m['balanceCents']) ?? 0,
-        institution: (m['institution'] as String?) ?? '',
-        mask: (m['mask'] as String?) ?? '',
-        creditLimitCents: _int(m['creditLimitCents']),
-        apr: _double(m['apr']),
-        minPaymentCents: _int(m['minPaymentCents']),
-        dueDay: _int(m['dueDay']),
-        statementCloseDay: _int(m['statementCloseDay']),
-        promoApr: _double(m['promoApr']),
-        promoEnds: _parseDateKey(m['promoEnds'] as String?),
-        deferredInterest: (m['deferredInterest'] as bool?) ?? false,
-        source: m['source'] == 'plaid' ? AccountSource.plaid : AccountSource.manual,
-        archived: (m['archived'] as bool?) ?? false,
-        updatedAt: _int(m['updatedAt']) == null
-            ? null
-            : DateTime.fromMillisecondsSinceEpoch(_int(m['updatedAt'])!),
-      );
+    id: id,
+    name: (m['name'] as String?) ?? 'Account',
+    type: AccountType.fromName(m['type'] as String?),
+    balanceCents: _int(m['balanceCents']) ?? 0,
+    institution: (m['institution'] as String?) ?? '',
+    mask: (m['mask'] as String?) ?? '',
+    creditLimitCents: _int(m['creditLimitCents']),
+    apr: _double(m['apr']),
+    minPaymentCents: _int(m['minPaymentCents']),
+    dueDay: _int(m['dueDay']),
+    statementCloseDay: _int(m['statementCloseDay']),
+    promoApr: _double(m['promoApr']),
+    promoEnds: _parseDateKey(m['promoEnds'] as String?),
+    deferredInterest: (m['deferredInterest'] as bool?) ?? false,
+    source: m['source'] == 'plaid' ? AccountSource.plaid : AccountSource.manual,
+    archived: (m['archived'] as bool?) ?? false,
+    updatedAt: _int(m['updatedAt']) == null ? null : DateTime.fromMillisecondsSinceEpoch(_int(m['updatedAt'])!),
+    itemId: m['itemId'] as String?,
+    plaidFields: {for (final f in (m['plaidFields'] as List?) ?? const []) f as String},
+    availableCents: _int(m['availableCents']),
+    lastStatementBalanceCents: _int(m['lastStatementBalanceCents']),
+  );
 }
 
 DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);

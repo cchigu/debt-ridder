@@ -54,7 +54,11 @@ class _SignInScreenState extends State<SignInScreen> {
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 16),
-                  Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: scheme.error)),
+                  Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: scheme.error),
+                  ),
                 ],
               ],
             ),
