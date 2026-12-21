@@ -12,6 +12,7 @@ class Txn {
     this.merchantName,
     this.logoUrl,
     this.pending = false,
+    this.pendingTransactionId,
     this.pfcPrimary,
     this.pfcDetailed,
     this.paymentChannel,
@@ -35,6 +36,10 @@ class Txn {
   final String? logoUrl;
   final bool pending;
 
+  /// On a posted transaction: the id it had while pending. Edits made while
+  /// it was pending carry over through this.
+  final String? pendingTransactionId;
+
   /// Plaid's category, e.g. FOOD_AND_DRINK / FOOD_AND_DRINK_COFFEE.
   final String? pfcPrimary;
   final String? pfcDetailed;
@@ -56,6 +61,7 @@ class Txn {
     merchantName: m['merchantName'] as String?,
     logoUrl: m['logoUrl'] as String?,
     pending: (m['pending'] as bool?) ?? false,
+    pendingTransactionId: m['pendingTransactionId'] as String?,
     pfcPrimary: m['pfcPrimary'] as String?,
     pfcDetailed: m['pfcDetailed'] as String?,
     paymentChannel: m['paymentChannel'] as String?,
@@ -70,6 +76,7 @@ class Txn {
     'merchantName': merchantName,
     'logoUrl': logoUrl,
     'pending': pending,
+    'pendingTransactionId': pendingTransactionId,
     'pfcPrimary': pfcPrimary,
     'pfcDetailed': pfcDetailed,
     'paymentChannel': paymentChannel,

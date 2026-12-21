@@ -4,7 +4,9 @@ import '../logic/default_categories.dart';
 import '../models/account.dart';
 import '../models/category.dart';
 import '../models/connection.dart';
+import '../models/rule.dart';
 import '../models/transaction.dart';
+import '../models/txn_edit.dart';
 
 /// Where one person's accounts and categories live. Firestore in the app; an
 /// in-memory copy in tests.
@@ -25,6 +27,20 @@ abstract class FinanceRepository {
 
   /// Linked bank logins. Written only by the server.
   Stream<List<Connection>> watchConnections();
+
+  /// The person's categorizing rules.
+  Stream<List<Rule>> watchRules();
+  Future<void> saveRule(Rule rule);
+  Future<void> deleteRule(String id);
+
+  /// Saves several rules' order at once.
+  Future<void> reorderRules(List<Rule> rules);
+
+  /// The person's changes to single transactions, by transaction id.
+  Stream<Map<String, TxnEdit>> watchEdits();
+
+  /// Saves an edit, or deletes it when it no longer changes anything.
+  Future<void> saveEdit(TxnEdit edit);
 
   /// A new, unused document id.
   String newId();
@@ -62,7 +78,15 @@ class MemoryRepository implements FinanceRepository {
     List<Category> categories = const [],
     this.transactions = const [],
     this.connections = const [],
+    List<Rule> rules = const [],
+    List<TxnEdit> edits = const [],
   }) {
+    for (final r in rules) {
+      _rules[r.id] = r;
+    }
+    for (final e in edits) {
+      _edits[e.txnId] = e;
+    }
     for (final a in accounts) {
       _accounts[a.id] = a;
     }
@@ -75,6 +99,10 @@ class MemoryRepository implements FinanceRepository {
   final List<Connection> connections;
   final _accounts = <String, Account>{};
   final _categories = <String, Category>{};
+  final _rules = <String, Rule>{};
+  final _edits = <String, TxnEdit>{};
+  final _rulesCtl = StreamController<List<Rule>>.broadcast();
+  final _editsCtl = StreamController<Map<String, TxnEdit>>.broadcast();
   final _accountsCtl = StreamController<List<Account>>.broadcast();
   final _categoriesCtl = StreamController<List<Category>>.broadcast();
   var _next = 0;
@@ -132,6 +160,51 @@ class MemoryRepository implements FinanceRepository {
 
   @override
   Stream<List<Connection>> watchConnections() => Stream.value(connections);
+
+  List<Rule> get rules => _rules.values.toList()..sort((a, b) => a.order.compareTo(b.order));
+  Map<String, TxnEdit> get edits => Map.of(_edits);
+
+  @override
+  Stream<List<Rule>> watchRules() async* {
+    yield rules;
+    yield* _rulesCtl.stream;
+  }
+
+  @override
+  Future<void> saveRule(Rule rule) async {
+    _rules[rule.id] = rule;
+    _rulesCtl.add(rules);
+  }
+
+  @override
+  Future<void> deleteRule(String id) async {
+    _rules.remove(id);
+    _rulesCtl.add(rules);
+  }
+
+  @override
+  Future<void> reorderRules(List<Rule> rules) async {
+    for (final (i, r) in rules.indexed) {
+      _rules[r.id] = r.copyWith(order: i);
+    }
+    _rulesCtl.add(this.rules);
+  }
+
+  @override
+  Stream<Map<String, TxnEdit>> watchEdits() async* {
+    yield edits;
+    yield* _editsCtl.stream;
+  }
+
+  @override
+  Future<void> saveEdit(TxnEdit edit) async {
+    if (edit.isEmpty) {
+      _edits.remove(edit.txnId);
+    } else {
+      _edits[edit.txnId] = edit;
+    }
+    _editsCtl.add(edits);
+  }
 
   @override
   String newId() => 'id${_next++}';

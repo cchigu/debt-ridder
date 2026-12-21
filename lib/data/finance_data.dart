@@ -4,8 +4,11 @@ import 'package:flutter/foundation.dart' show ChangeNotifier;
 
 import '../models/account.dart';
 import '../models/category.dart';
+import '../logic/categorize.dart';
 import '../models/connection.dart';
+import '../models/rule.dart';
 import '../models/transaction.dart';
+import '../models/txn_edit.dart';
 import '../services/bank.dart';
 import 'repository.dart';
 
@@ -20,6 +23,7 @@ class FinanceData extends ChangeNotifier {
       }, onError: _failed),
       repo.watchCategories().listen((v) {
         categories = v;
+        _categorizer = null;
         notifyListeners();
       }, onError: _failed),
       repo.watchTransactions().listen((v) {
@@ -28,6 +32,16 @@ class FinanceData extends ChangeNotifier {
       }, onError: _failed),
       repo.watchConnections().listen((v) {
         connections = v;
+        notifyListeners();
+      }, onError: _failed),
+      repo.watchRules().listen((v) {
+        rules = v;
+        _categorizer = null;
+        notifyListeners();
+      }, onError: _failed),
+      repo.watchEdits().listen((v) {
+        edits = v;
+        _categorizer = null;
         notifyListeners();
       }, onError: _failed),
     ];
@@ -44,7 +58,19 @@ class FinanceData extends ChangeNotifier {
   List<Category>? categories;
   List<Txn>? transactions;
   List<Connection>? connections;
+  List<Rule>? rules;
+  Map<String, TxnEdit>? edits;
   Object? error;
+
+  Categorizer? _categorizer;
+
+  /// Names and categories for transactions, rebuilt when categories, rules
+  /// or edits change.
+  Categorizer get categorizer => _categorizer ??= Categorizer(
+    categories: categories ?? const [],
+    rules: rules ?? const [],
+    edits: edits ?? const {},
+  );
 
   Account? accountById(String id) {
     for (final a in accounts ?? const <Account>[]) {

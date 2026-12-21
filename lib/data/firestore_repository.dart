@@ -4,7 +4,9 @@ import '../logic/default_categories.dart';
 import '../models/account.dart';
 import '../models/category.dart';
 import '../models/connection.dart';
+import '../models/rule.dart';
 import '../models/transaction.dart';
+import '../models/txn_edit.dart';
 import 'repository.dart';
 
 /// users/{uid}/accounts and users/{uid}/categories. Firestore keeps a copy on
@@ -72,6 +74,37 @@ class FirestoreRepository implements FinanceRepository {
             [for (final d in s.docs) Connection.fromMap(d.id, d.data())]
               ..sort((a, b) => a.institutionName.toLowerCase().compareTo(b.institutionName.toLowerCase())),
       );
+
+  CollectionReference<Map<String, dynamic>> get _rules => _user.collection('rules');
+  CollectionReference<Map<String, dynamic>> get _edits => _user.collection('txnEdits');
+
+  @override
+  Stream<List<Rule>> watchRules() => _rules.snapshots().map(
+    (s) => [for (final d in s.docs) Rule.fromMap(d.id, d.data())]..sort((a, b) => a.order.compareTo(b.order)),
+  );
+
+  @override
+  Future<void> saveRule(Rule rule) => _rules.doc(rule.id).set(rule.toMap());
+
+  @override
+  Future<void> deleteRule(String id) => _rules.doc(id).delete();
+
+  @override
+  Future<void> reorderRules(List<Rule> rules) {
+    final batch = _fs.batch();
+    for (final (i, r) in rules.indexed) {
+      batch.update(_rules.doc(r.id), {'order': i});
+    }
+    return batch.commit();
+  }
+
+  @override
+  Stream<Map<String, TxnEdit>> watchEdits() =>
+      _edits.snapshots().map((s) => {for (final d in s.docs) d.id: TxnEdit.fromMap(d.id, d.data())});
+
+  @override
+  Future<void> saveEdit(TxnEdit edit) =>
+      edit.isEmpty ? _edits.doc(edit.txnId).delete() : _edits.doc(edit.txnId).set(edit.toMap());
 
   @override
   String newId() => _accounts.doc().id;

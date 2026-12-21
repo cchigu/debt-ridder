@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../logic/activity_filter.dart';
+import '../logic/categorize.dart';
 import '../logic/money.dart';
 import '../models/account.dart';
+import '../models/category.dart';
 import '../models/transaction.dart';
 import '../theme.dart';
 import '../widgets/bank_actions.dart';
+import '../widgets/category_picker.dart';
 import '../widgets/common.dart';
+import 'txn_sheet.dart';
 
 /// Every purchase, payment and deposit from every linked account, in one
 /// feed, with search and filters.
@@ -41,7 +45,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
     final accounts = {for (final a in data.accounts ?? const <Account>[]) a.id: a};
     String accountName(String id) => accounts[id]?.displayName ?? '';
     final today = widget.today ?? DateTime.now();
-    final shown = all == null ? null : _filter.apply(all, today, accountName: accountName);
+    final shown = all == null ? null : _filter.apply(all, today, accountName: accountName, cz: data.categorizer);
     final linkedAccounts = accounts.values.where((a) => a.isLinked).toList();
 
     return Scaffold(
@@ -93,6 +97,12 @@ class _ActivityScreenState extends State<ActivityScreen> {
                   onPressed: linkedAccounts.isEmpty ? null : () => _pickAccounts(context, linkedAccounts),
                 ),
                 const SizedBox(width: 8),
+                ActionChip(
+                  avatar: const Icon(Icons.category_outlined, size: 18),
+                  label: Text(_categoriesLabel(data.categorizer)),
+                  onPressed: () => _pickCategories(context, data.categories ?? const []),
+                ),
+                const SizedBox(width: 8),
                 _MenuChip<MoneyFlow>(
                   label: _filter.flow.label,
                   values: MoneyFlow.values,
@@ -131,6 +141,22 @@ class _ActivityScreenState extends State<ActivityScreen> {
     if (ids.isEmpty) return 'All accounts';
     if (ids.length == 1) return accounts[ids.first]?.displayName ?? '1 account';
     return '${ids.length} accounts';
+  }
+
+  String _categoriesLabel(Categorizer cz) {
+    final ids = _filter.categoryIds;
+    if (ids.isEmpty) return 'All categories';
+    if (ids.length == 1) return cz.category(ids.first)?.name ?? '1 category';
+    return '${ids.length} categories';
+  }
+
+  Future<void> _pickCategories(BuildContext context, List<Category> categories) async {
+    final picked = await showModalBottomSheet<Set<String>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _CategoryPicker(categories: categories, selected: _filter.categoryIds),
+    );
+    if (picked != null) _set(_filter.copyWith(categoryIds: picked));
   }
 
   Future<void> _pickAccounts(BuildContext context, List<Account> linked) async {
@@ -238,7 +264,8 @@ class _Feed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (out, inflow) = totals(txns);
+    final cz = AppScope.of(context).categorizer;
+    final totals = cz.totals(txns);
     final rows = <Object>[];
     DateTime? day;
     for (final t in txns) {
@@ -264,18 +291,20 @@ class _Feed extends StatelessWidget {
                     child: Text('Nothing matches these filters.', textAlign: TextAlign.center),
                   )
                 : Text.rich(
+                    key: const Key('activityTotals'),
                     TextSpan(
                       children: [
-                        TextSpan(text: '${txns.length} · out '),
+                        const TextSpan(text: 'Spent '),
                         TextSpan(
-                          text: formatCents(out),
-                          style: TextStyle(color: scheme.negative),
+                          text: formatCents(totals.spentCents),
+                          style: TextStyle(color: scheme.negative, fontWeight: FontWeight.w600),
                         ),
-                        const TextSpan(text: ' · in '),
+                        const TextSpan(text: '  ·  Income '),
                         TextSpan(
-                          text: formatCents(inflow),
-                          style: TextStyle(color: scheme.positive),
+                          text: formatCents(totals.incomeCents),
+                          style: TextStyle(color: scheme.positive, fontWeight: FontWeight.w600),
                         ),
+                        TextSpan(text: '  ·  ${txns.length} items'),
                       ],
                     ),
                     style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
@@ -307,134 +336,102 @@ class TxnTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = txn;
+    final cz = AppScope.of(context).categorizer;
+    final ct = cz.of(t);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final sub = [if (account != null) account!.displayName, ?t.categoryLabel].join(' · ');
+    final category = cz.category(ct.categoryId);
+    final categoryText = ct.isSplit ? 'Split · ${ct.splits.length} categories' : (category?.name ?? 'Uncategorized');
+    final notCounted = ct.splits.every((s) => cz.isNotCounted(s.categoryId));
     return ListTile(
-      onTap: () => showTxnDetails(context, t, account),
-      leading: TxnAvatar(txn: t),
-      title: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      onTap: () => showTxnSheet(context, t),
+      leading: TxnLogo(txn: t, category: category),
+      title: Text(ct.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Row(
         children: [
           if (t.pending)
             Padding(
               padding: const EdgeInsets.only(right: 6),
-              child: Text(
-                'Pending',
-                style: TextStyle(color: scheme.caution, fontWeight: FontWeight.w600),
-              ),
+              child: Text('Pending', style: TextStyle(color: scheme.caution, fontWeight: FontWeight.w600)),
             ),
-          Expanded(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Flexible(
+            child: Text(
+              categoryText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: ct.isSplit ? null : category?.colorValue, fontWeight: FontWeight.w500),
+            ),
+          ),
+          if (account != null)
+            Expanded(
+              child: Text(' · ${account!.displayName}', maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
         ],
       ),
       trailing: Money(
         -t.amountCents,
         style: theme.textTheme.titleMedium,
-        color: t.isOutflow ? null : scheme.positive,
+        color: notCounted ? scheme.onSurfaceVariant : (t.isOutflow ? null : scheme.positive),
         signed: true,
       ),
     );
   }
 }
 
-/// The merchant's logo when Plaid has one, else an icon for its category.
-class TxnAvatar extends StatelessWidget {
-  const TxnAvatar({super.key, required this.txn});
+/// Lets the person pick several categories to show.
+class _CategoryPicker extends StatefulWidget {
+  const _CategoryPicker({required this.categories, required this.selected});
 
-  final Txn txn;
+  final List<Category> categories;
+  final Set<String> selected;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final fallback = CircleAvatar(
-      backgroundColor: scheme.secondaryContainer,
-      foregroundColor: scheme.onSecondaryContainer,
-      child: Icon(pfcIcon(txn.pfcPrimary)),
-    );
-    final logo = txn.logoUrl;
-    if (logo == null) return fallback;
-    return CircleAvatar(
-      backgroundColor: Colors.white,
-      child: ClipOval(
-        child: Image.network(logo, width: 40, height: 40, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
-      ),
-    );
-  }
+  State<_CategoryPicker> createState() => _CategoryPickerState();
 }
 
-IconData pfcIcon(String? primary) => switch (primary) {
-  'INCOME' => Icons.payments_outlined,
-  'TRANSFER_IN' || 'TRANSFER_OUT' => Icons.swap_horiz,
-  'LOAN_PAYMENTS' => Icons.credit_card,
-  'BANK_FEES' => Icons.percent,
-  'ENTERTAINMENT' => Icons.movie_outlined,
-  'FOOD_AND_DRINK' => Icons.restaurant_outlined,
-  'GENERAL_MERCHANDISE' => Icons.shopping_bag_outlined,
-  'HOME_IMPROVEMENT' => Icons.build_outlined,
-  'MEDICAL' => Icons.local_hospital_outlined,
-  'PERSONAL_CARE' => Icons.spa_outlined,
-  'GENERAL_SERVICES' => Icons.miscellaneous_services_outlined,
-  'GOVERNMENT_AND_NON_PROFIT' => Icons.account_balance_outlined,
-  'TRANSPORTATION' => Icons.directions_car_outlined,
-  'TRAVEL' => Icons.flight_outlined,
-  'RENT_AND_UTILITIES' => Icons.home_outlined,
-  _ => Icons.receipt_long_outlined,
-};
+class _CategoryPickerState extends State<_CategoryPicker> {
+  late final Set<String> _picked = {...widget.selected};
 
-Future<void> showTxnDetails(BuildContext context, Txn t, Account? account) {
-  final theme = Theme.of(context);
-  final scheme = theme.colorScheme;
-  Widget row(String label, String value) => ListTile(
-    dense: true,
-    title: Text(label, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
-    subtitle: Text(value, style: theme.textTheme.bodyLarge),
-  );
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (_) => SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TxnAvatar(txn: t),
-            const SizedBox(height: 8),
-            Text(t.title, style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
-            const SizedBox(height: 4),
-            Money(
-              -t.amountCents,
-              signed: true,
-              style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
-              color: t.isOutflow ? null : scheme.positive,
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            title: Text('Categories', style: Theme.of(context).textTheme.titleLarge),
+            trailing: TextButton(onPressed: () => setState(_picked.clear), child: const Text('All')),
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final group in CategoryGroup.values)
+                  if (widget.categories.any((c) => c.group == group)) ...[
+                    SectionHeader(group.label),
+                    for (final c in widget.categories.where((c) => c.group == group))
+                      CheckboxListTile(
+                        value: _picked.contains(c.id),
+                        title: Text(c.name),
+                        secondary: CategoryAvatar(category: c),
+                        onChanged: (v) => setState(() => v == true ? _picked.add(c.id) : _picked.remove(c.id)),
+                      ),
+                  ],
+              ],
             ),
-            if (t.pending)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text('Pending: the amount can still change', style: TextStyle(color: scheme.caution)),
-              ),
-            const SizedBox(height: 8),
-            row('Date', DateFormat.yMMMEd().format(t.date)),
-            if (account != null) row('Account', '${account.displayName} · ${account.institution}'),
-            if (t.categoryLabel != null)
-              row(
-                'Bank\'s category',
-                [t.categoryLabel!, if (t.pfcDetailed != null) _detailLabel(t.pfcPrimary, t.pfcDetailed!)].join(' › '),
-              ),
-            row('Description from the bank', t.name),
-            const SizedBox(height: 16),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(onPressed: () => Navigator.pop(context, _picked), child: const Text('Show')),
+            ),
+          ),
+        ],
       ),
     ),
   );
-}
-
-/// FOOD_AND_DRINK_COFFEE under FOOD_AND_DRINK → "Coffee".
-String _detailLabel(String? primary, String detailed) {
-  final rest = primary != null && detailed.startsWith('${primary}_')
-      ? detailed.substring(primary.length + 1)
-      : detailed;
-  return prettyCategory(rest);
 }
 
 class _Empty extends StatelessWidget {

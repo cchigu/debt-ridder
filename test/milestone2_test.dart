@@ -184,7 +184,7 @@ void main() {
 
     await tester.tap(find.text('SparkFun'));
     await tester.pumpAndSettle();
-    expect(find.text('Description from the bank'), findsOneWidget);
+    expect(find.byKey(const Key('categoryRow')), findsOneWidget);
   });
 
   testWidgets('activity: empty state before any bank is linked', (tester) async {

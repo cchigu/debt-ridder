@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/repository.dart';
 import '../models/category.dart';
 import '../widgets/common.dart';
+import 'rules_screen.dart';
 
 /// Spending and income categories, grouped. Budgets (Milestone 5) and
 /// auto-categorizing (Milestone 3) build on these.
@@ -44,6 +45,31 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           : ListView(
               padding: const EdgeInsets.only(bottom: 96),
               children: [
+                Card(
+                  margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: ListTile(
+                    key: const Key('openRules'),
+                    leading: const Icon(Icons.rule),
+                    title: const Text('Rules'),
+                    subtitle: Text(
+                      (data.rules?.isEmpty ?? true)
+                          ? 'Rename and sort transactions automatically'
+                          : '${data.rules!.length} rule${data.rules!.length == 1 ? '' : 's'}',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => openRulesScreen(context),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Text(
+                    'Card and loan payments, savings and transfers aren\'t counted as spending, so paying '
+                    'a card doesn\'t count its purchases twice. Interest and fees are counted.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
                 for (final group in CategoryGroup.values)
                   ...() {
                     final list = categories.where((c) => c.group == group && (_showHidden || !c.hidden)).toList();
