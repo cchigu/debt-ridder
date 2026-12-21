@@ -1,0 +1,7 @@
+pubspec.lock
+.env
+*.secret
+functions/.secret.local
+functions/node_modules/
+.dart_tool/
+build/
