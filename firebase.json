@@ -1,0 +1,26 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "debt-ridder",
+          "appId": "1:559553590538:android:b7ac7699b9a1272c2476f3",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "debt-ridder",
+          "configurations": {
+            "android": "1:559553590538:android:b7ac7699b9a1272c2476f3"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "database": "(default)",
+    "location": "nam5",
+    "rules": "firestore.rules"
+  }
+}

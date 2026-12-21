@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "559553590538",
+    "project_id": "debt-ridder",
+    "storage_bucket": "debt-ridder.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:559553590538:android:b7ac7699b9a1272c2476f3",
+        "android_client_info": {
+          "package_name": "com.cchigu.debt_ridder"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "559553590538-vfsg65jt0ags65h4eoh9slrv3aqrbvpm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.cchigu.debt_ridder",
+            "certificate_hash": "0a04597d25fe4a1ee4f3a80dc7bca986a1a6f3dd"
+          }
+        },
+        {
+          "client_id": "559553590538-l9vmshn2564ctsni5ud9ff3vd4prpu1n.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAJnTAunsUDNQt7ZKkqQeRbLr5hUW5ckjc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "559553590538-l9vmshn2564ctsni5ud9ff3vd4prpu1n.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

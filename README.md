@@ -6,7 +6,7 @@ A personal finance app for Android (Samsung S23 Ultra) that pulls every card, lo
 
 ## Milestones
 
-- [ ] **1. Foundation** — Flutter app, Firebase login, accounts, categories, light/dark theme. Runs against Plaid Sandbox (fake banks) only.
+- [x] **1. Foundation** — Flutter app, Firebase login, accounts, categories, light/dark theme. Runs against Plaid Sandbox (fake banks) only.
 - [ ] **2. Plaid connection** — Cloud Functions for Link token, token exchange, `/transactions/sync` and webhooks. One unified purchase feed across all accounts with search and filters. Liabilities data: APR, minimum payment, due date and statement balance per card; loan details.
 - [ ] **3. Categories & rules** — auto-categorization, custom rename/recategorize rules, split transactions, card payments and transfers excluded so nothing is double counted.
 - [ ] **4. Income** — paycheck detection, income sources and pay schedule, income vs. spending per month.

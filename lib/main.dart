@@ -1,0 +1,90 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
+
+import 'data/finance_data.dart';
+import 'data/firestore_repository.dart';
+import 'data/settings.dart';
+import 'firebase_options.dart';
+import 'screens/shell.dart';
+import 'screens/sign_in_screen.dart';
+import 'services/auth.dart';
+import 'theme.dart';
+import 'widgets/common.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  final settings = await Settings.load();
+  runApp(DebtRidderApp(auth: Auth(), settings: settings));
+}
+
+class DebtRidderApp extends StatelessWidget {
+  const DebtRidderApp({super.key, required this.auth, required this.settings});
+
+  final Auth auth;
+  final Settings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) => MaterialApp(
+        title: 'Debt Ridder',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        themeMode: settings.themeMode,
+        home: StreamBuilder<User?>(
+          stream: auth.userChanges,
+          initialData: auth.user,
+          builder: (context, snap) {
+            final user = snap.data;
+            if (user == null) return SignInScreen(auth: auth);
+            return _SignedIn(key: ValueKey(user.uid), uid: user.uid, auth: auth, settings: settings);
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Everything behind sign-in, tied to one account. A different account gets
+/// a fresh one (the key is the uid).
+class _SignedIn extends StatefulWidget {
+  const _SignedIn({super.key, required this.uid, required this.auth, required this.settings});
+
+  final String uid;
+  final Auth auth;
+  final Settings settings;
+
+  @override
+  State<_SignedIn> createState() => _SignedInState();
+}
+
+class _SignedInState extends State<_SignedIn> {
+  late final FinanceData _data;
+
+  @override
+  void initState() {
+    super.initState();
+    final repo = FirestoreRepository(widget.uid);
+    _data = FinanceData(repo);
+    // First sign-in: start with the default categories.
+    unawaited(repo.ensureDefaultCategories().catchError((Object _) {
+      // Offline on first launch; tried again next time.
+    }));
+  }
+
+  @override
+  void dispose() {
+    _data.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      AppScope(data: _data, child: Shell(auth: widget.auth, settings: widget.settings));
+}
