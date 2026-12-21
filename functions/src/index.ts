@@ -151,6 +151,14 @@ export const removeItem = onCall(callOpts, async (req) => {
   return { removed: true };
 });
 
+const TRANSACTION_UPDATE_CODES = new Set([
+  "SYNC_UPDATES_AVAILABLE",
+  "INITIAL_UPDATE",
+  "HISTORICAL_UPDATE",
+  "DEFAULT_UPDATE",
+  "TRANSACTIONS_REMOVED",
+]);
+
 /** Plaid tells us when there's new data or a login broke. */
 export const plaidWebhook = onRequest({ secrets: plaidSecrets, timeoutSeconds: 300 }, async (req, res) => {
   if (req.method !== "POST") {
@@ -186,7 +194,10 @@ export const plaidWebhook = onRequest({ secrets: plaidSecrets, timeoutSeconds: 3
   const userItem = userItemRef(item.uid, itemId);
 
   try {
-    if (type === "TRANSACTIONS" && code === "SYNC_UPDATES_AVAILABLE") {
+    // SYNC_UPDATES_AVAILABLE is the main signal; Plaid also sends the older
+    // update codes (seen in Sandbox), so sync on those too. A second sync
+    // waits for the running one, so duplicates are harmless.
+    if (type === "TRANSACTIONS" && TRANSACTION_UPDATE_CODES.has(code ?? "")) {
       await syncItem(itemId, { accounts: true, transactions: true });
     } else if (type === "LIABILITIES" && code === "DEFAULT_UPDATE") {
       await syncItem(itemId, { accounts: true, liabilities: true });
