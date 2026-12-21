@@ -15,12 +15,18 @@ import 'services/bank.dart';
 import 'services/home_widget.dart';
 import 'services/notifications.dart';
 import 'services/reminders.dart';
+import 'services/share_receiver.dart';
 import 'theme.dart';
 import 'widgets/app_lock.dart';
 import 'widgets/common.dart';
 
+/// One for the app, so taps on its notifications are heard from the start.
+final _reminders = LocalReminders();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(_reminders.start().catchError((Object _) {}));
+  unawaited(ShareReceiver.start().catchError((Object _) {}));
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   final settings = await Settings.load();
   runApp(DebtRidderApp(auth: Auth(), settings: settings, authenticator: DeviceAuthenticator()));
@@ -86,7 +92,7 @@ class _SignedInState extends State<_SignedIn> {
       repo,
       bank: PlaidBankService(),
       notifications: PushNotifications(messengerKey),
-      reminders: LocalReminders(),
+      reminders: _reminders,
       recordNetWorth: true,
       homeWidget: HomeScreenWidget(),
     );

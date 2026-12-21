@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../data/settings.dart';
+import '../services/app_requests.dart';
 import '../services/auth.dart';
 import '../widgets/common.dart';
 import 'accounts_screen.dart';
 import 'activity_screen.dart';
+import 'credit_score_screen.dart';
 import 'debt_plan_screen.dart';
 import 'home_screen.dart';
 import 'settings_screen.dart';
@@ -23,6 +25,32 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    appRequests.addListener(_onRequest);
+    // One may have come in before sign-in finished.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onRequest());
+  }
+
+  @override
+  void dispose() {
+    appRequests.removeListener(_onRequest);
+    super.dispose();
+  }
+
+  /// A tapped reminder or a shared screenshot: open the score entry.
+  void _onRequest() {
+    final r = appRequests.value;
+    if (r == null || !mounted) return;
+    appRequests.value = null;
+    switch (r) {
+      case AddScoreRequest(:final imagePath):
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        openCreditScoreScreen(context, add: true, imagePath: imagePath);
+    }
+  }
 
   void _openSettings() {
     final data = AppScope.of(context);

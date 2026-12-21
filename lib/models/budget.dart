@@ -65,6 +65,7 @@ class UserPrefs {
     this.reminderDays = 2,
     this.priceAlerts = false,
     this.overdraftAlerts = false,
+    this.scoreReminderDay,
   });
 
   /// Give every dollar a job: budget all expected income.
@@ -99,6 +100,10 @@ class UserPrefs {
   /// a week.
   final bool overdraftAlerts;
 
+  /// Day of the month (1–28) for the reminder to add a credit score; null
+  /// = off.
+  final int? scoreReminderDay;
+
   UserPrefs copyWith({
     bool? everyDollar,
     bool? budgetAlerts,
@@ -111,7 +116,9 @@ class UserPrefs {
     int? reminderDays,
     bool? priceAlerts,
     bool? overdraftAlerts,
+    int? scoreReminderDay,
     bool clearDebtMonthly = false,
+    bool clearScoreReminder = false,
   }) => UserPrefs(
     everyDollar: everyDollar ?? this.everyDollar,
     budgetAlerts: budgetAlerts ?? this.budgetAlerts,
@@ -124,6 +131,7 @@ class UserPrefs {
     reminderDays: reminderDays ?? this.reminderDays,
     priceAlerts: priceAlerts ?? this.priceAlerts,
     overdraftAlerts: overdraftAlerts ?? this.overdraftAlerts,
+    scoreReminderDay: clearScoreReminder ? null : scoreReminderDay ?? this.scoreReminderDay,
   );
 
   Map<String, Object?> toMap() => {
@@ -138,6 +146,7 @@ class UserPrefs {
     'reminderDays': reminderDays,
     'priceAlerts': priceAlerts,
     'overdraftAlerts': overdraftAlerts,
+    'scoreReminderDay': scoreReminderDay,
   };
 
   factory UserPrefs.fromMap(Map<String, Object?>? m) => UserPrefs(
@@ -152,5 +161,6 @@ class UserPrefs {
     reminderDays: ((m?['reminderDays'] as num?)?.toInt() ?? 2).clamp(0, 14),
     priceAlerts: (m?['priceAlerts'] as bool?) ?? false,
     overdraftAlerts: (m?['overdraftAlerts'] as bool?) ?? false,
+    scoreReminderDay: ((m?['scoreReminderDay'] as num?)?.toInt())?.clamp(1, 28),
   );
 }

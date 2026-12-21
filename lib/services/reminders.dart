@@ -5,6 +5,7 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../logic/reminders.dart';
+import 'app_requests.dart';
 
 /// Reminders the phone shows on its own, at a set time, even when the app
 /// is closed.
@@ -33,11 +34,24 @@ class LocalReminders implements ReminderService {
 
   Future<void> _init() async {
     if (_ready) return;
+    _ready = true;
     tzdata.initializeTimeZones();
     await _plugin.initialize(
       settings: const InitializationSettings(android: AndroidInitializationSettings('ic_stat_money')),
+      onDidReceiveNotificationResponse: (r) => _opened(r.payload),
     );
-    _ready = true;
+  }
+
+  static void _opened(String? payload) {
+    if (payload == addScorePayload) appRequests.value = const AddScoreRequest();
+  }
+
+  /// Call at app start: listens for taps, and handles the one that opened
+  /// the app.
+  Future<void> start() async {
+    await _init();
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp ?? false) _opened(launch!.notificationResponse?.payload);
   }
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
@@ -61,6 +75,7 @@ class LocalReminders implements ReminderService {
         id: r.id,
         title: r.title,
         body: r.body,
+        payload: r.payload,
         // The exact moment; the phone shows it in its own time zone.
         scheduledDate: tz.TZDateTime.from(r.at, tz.UTC),
         notificationDetails: _details,

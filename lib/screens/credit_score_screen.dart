@@ -5,17 +5,25 @@ import 'package:intl/intl.dart';
 
 import '../logic/credit_score.dart';
 import '../logic/monthly.dart';
+import '../logic/score_reader.dart';
 import '../logic/summary.dart';
 import '../models/credit_score.dart';
+import '../services/score_scanner.dart';
 import '../theme.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
+import 'accounts_screen.dart' show ordinal;
 
-Future<void> openCreditScoreScreen(BuildContext context) {
+/// Opens the screen; with [add] the score entry opens right away, filled
+/// in from [imagePath] when given (a shared screenshot).
+Future<void> openCreditScoreScreen(BuildContext context, {bool add = false, String? imagePath}) {
   final data = AppScope.of(context);
   return Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => AppScope(data: data, child: const CreditScoreScreen()),
+      builder: (_) => AppScope(
+        data: data,
+        child: CreditScoreScreen(add: add, imagePath: imagePath),
+      ),
     ),
   );
 }
@@ -33,27 +41,80 @@ const scoreSources = [
 
 /// The score typed in each month, how it's moving, and credit used next
 /// to it.
-class CreditScoreScreen extends StatelessWidget {
-  const CreditScoreScreen({super.key, this.today});
+class CreditScoreScreen extends StatefulWidget {
+  const CreditScoreScreen({
+    super.key,
+    this.today,
+    this.add = false,
+    this.imagePath,
+    this.scanner = const DeviceScoreScanner(),
+  });
 
   final DateTime? today;
+
+  /// Open the score entry right away.
+  final bool add;
+
+  /// A screenshot to read the score from.
+  final String? imagePath;
+  final ScoreScanner scanner;
+
+  @override
+  State<CreditScoreScreen> createState() => _CreditScoreScreenState();
+}
+
+class _CreditScoreScreenState extends State<CreditScoreScreen> {
+  bool _reading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.add) WidgetsBinding.instance.addPostFrameCallback((_) => _addRequested());
+  }
+
+  double? _utilization(DateTime now) {
+    final active = (AppScope.of(context).accounts ?? const []).where((a) => !a.archived).toList();
+    return Summary.of(active, now).utilization;
+  }
+
+  Future<void> _addRequested() async {
+    if (!mounted) return;
+    ScoreReading? reading;
+    if (widget.imagePath case final path?) {
+      setState(() => _reading = true);
+      try {
+        reading = await widget.scanner.read(path);
+      } catch (_) {
+        reading = const ScoreReading();
+      }
+      if (!mounted) return;
+      setState(() => _reading = false);
+    }
+    final now = widget.today ?? DateTime.now();
+    await editScore(context, now, _utilization(now), reading: reading, scanner: widget.scanner);
+  }
 
   @override
   Widget build(BuildContext context) {
     final data = AppScope.of(context);
-    final now = today ?? DateTime.now();
+    final now = widget.today ?? DateTime.now();
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final history = data.scoreHistory;
     final latest = history.latest;
-    final active = (data.accounts ?? const []).where((a) => !a.archived).toList();
-    final utilization = Summary.of(active, now).utilization;
+    final utilization = _utilization(now);
+    final scanner = widget.scanner;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Credit score')),
+      appBar: AppBar(
+        title: const Text('Credit score'),
+        bottom: _reading
+            ? const PreferredSize(preferredSize: Size.fromHeight(4), child: LinearProgressIndicator())
+            : null,
+      ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('addScore'),
-        onPressed: () => editScore(context, now, utilization),
+        onPressed: () => editScore(context, now, utilization, scanner: scanner),
         icon: const Icon(Icons.add),
         label: Text(history.dueFor(now) ? 'Add ${DateFormat('MMMM').format(now)}\'s score' : 'Add a score'),
       ),
@@ -159,6 +220,8 @@ class CreditScoreScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                _ReminderCard(day: data.prefs.scoreReminderDay),
                 if (history.entries.isNotEmpty) ...[
                   const SectionHeader('History'),
                   Card(
@@ -197,6 +260,58 @@ class CreditScoreScreen extends StatelessWidget {
   static String _short(Month m) => DateFormat('MMM').format(m.start);
 }
 
+/// The monthly reminder: on/off and which day.
+class _ReminderCard extends StatelessWidget {
+  const _ReminderCard({required this.day});
+
+  final int? day;
+
+  Future<void> _set(BuildContext context, int? day) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await AppScope.of(context).setScoreReminder(day)) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Allow notifications for Debt Ridder in the phone\'s Settings.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Column(
+        children: [
+          SwitchListTile(
+            key: const Key('scoreReminder'),
+            secondary: const Icon(Icons.notifications_outlined),
+            title: const Text('Remind me every month'),
+            subtitle: Text(
+              day == null
+                  ? 'A notification to add your score'
+                  : 'On the ${ordinal(day!)} at 9 AM, unless that month\'s score is in. Tap it, then share a '
+                        'screenshot or type the score.',
+            ),
+            value: day != null,
+            onChanged: (on) => _set(context, on ? 5 : null),
+          ),
+          if (day != null)
+            ListTile(
+              title: const Text('Day of the month'),
+              trailing: DropdownButton<int>(
+                key: const Key('scoreReminderDay'),
+                value: day,
+                underline: const SizedBox(),
+                items: [for (var d = 1; d <= 28; d++) DropdownMenuItem(value: d, child: Text(ordinal(d)))],
+                onChanged: (d) => d == null ? null : _set(context, d),
+              ),
+              subtitleTextStyle: theme.textTheme.bodySmall,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 String _points(int d) =>
     '${d > 0
         ? '+'
@@ -220,97 +335,221 @@ class _Delta extends StatelessWidget {
 }
 
 /// Adds or changes a month's score; [utilization] is saved with a new one.
-Future<void> editScore(BuildContext context, DateTime today, double? utilization, {CreditScore? existing}) async {
+/// [reading] (from a shared screenshot) fills it in; [scanner] offers
+/// "From a screenshot".
+Future<void> editScore(
+  BuildContext context,
+  DateTime today,
+  double? utilization, {
+  CreditScore? existing,
+  ScoreReading? reading,
+  ScoreScanner? scanner,
+}) async {
   final data = AppScope.of(context);
-  final last = data.scoreHistory.latest;
-  var month = existing?.month ?? Month.of(today);
   final result = await showDialog<CreditScore?>(
     context: context,
-    builder: (_) => FieldsDialog(
-      initial: [existing == null ? '' : '${existing.score}', existing?.source ?? last?.source ?? ''],
-      builder: (d, f) => StatefulBuilder(
-        builder: (d, setState) {
-          final score = parseScore(f[0].text);
-          return AlertDialog(
-            title: Text(existing == null ? 'Add a credit score' : 'Credit score'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        key: const Key('scorePrevMonth'),
-                        onPressed: existing != null ? null : () => setState(() => month = month.plus(-1)),
-                        icon: const Icon(Icons.chevron_left),
-                      ),
-                      Expanded(child: Text(_monthName(month), textAlign: TextAlign.center)),
-                      IconButton(
-                        onPressed: existing != null || month == Month.of(today)
-                            ? null
-                            : () => setState(() => month = month.plus(1)),
-                        icon: const Icon(Icons.chevron_right),
-                      ),
-                    ],
-                  ),
-                  TextField(
-                    key: const Key('scoreField'),
-                    controller: f[0],
-                    autofocus: existing == null,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: 'Score (300–850)',
-                      errorText: f[0].text.isNotEmpty && score == null ? 'Between 300 and 850' : null,
-                    ),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: 8),
-                  Autocomplete<String>(
-                    initialValue: f[1].value,
-                    optionsBuilder: (v) => scoreSources.where((s) => s.toLowerCase().contains(v.text.toLowerCase())),
-                    onSelected: (s) => f[1].text = s,
-                    fieldViewBuilder: (context, controller, focus, submit) => TextField(
-                      key: const Key('scoreSource'),
-                      controller: controller,
-                      focusNode: focus,
-                      decoration: const InputDecoration(labelText: 'From (optional)', hintText: 'e.g. Experian FICO 8'),
-                      onChanged: (s) => f[1].text = s,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              if (existing != null)
-                TextButton(
-                  onPressed: () {
-                    unawaited(data.repo.deleteCreditScore(existing.id));
-                    Navigator.pop(d);
-                  },
-                  child: const Text('Delete'),
-                ),
-              TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
-              FilledButton(
-                key: const Key('saveScore'),
-                onPressed: score == null
-                    ? null
-                    : () => Navigator.pop(
-                        d,
-                        CreditScore(
-                          month: month,
-                          score: score,
-                          source: f[1].text.trim(),
-                          utilization: existing != null ? existing.utilization : utilization,
-                          enteredAt: DateTime.now(),
-                        ),
-                      ),
-                child: const Text('Save'),
-              ),
-            ],
-          );
-        },
-      ),
+    builder: (_) => _ScoreDialog(
+      today: today,
+      utilization: utilization,
+      existing: existing,
+      lastSource: data.scoreHistory.latest?.source,
+      reading: reading,
+      scanner: existing == null ? scanner : null,
+      onDelete: existing == null ? null : () => unawaited(data.repo.deleteCreditScore(existing.id)),
     ),
   );
   if (result != null) await data.repo.saveCreditScore(result);
+}
+
+class _ScoreDialog extends StatefulWidget {
+  const _ScoreDialog({
+    required this.today,
+    required this.utilization,
+    this.existing,
+    this.lastSource,
+    this.reading,
+    this.scanner,
+    this.onDelete,
+  });
+
+  final DateTime today;
+  final double? utilization;
+  final CreditScore? existing;
+  final String? lastSource;
+  final ScoreReading? reading;
+  final ScoreScanner? scanner;
+  final VoidCallback? onDelete;
+
+  @override
+  State<_ScoreDialog> createState() => _ScoreDialogState();
+}
+
+class _ScoreDialogState extends State<_ScoreDialog> {
+  late final _score = TextEditingController(text: widget.existing == null ? '' : '${widget.existing!.score}');
+  late final _source = TextEditingController(text: widget.existing?.source ?? widget.lastSource ?? '');
+  final _sourceFocus = FocusNode();
+  late Month _month = widget.existing?.month ?? Month.of(widget.today);
+  List<int> _found = const [];
+  bool _reading = false;
+
+  /// Shown under the score after reading a picture.
+  String? _note;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.reading case final r?) _apply(r);
+  }
+
+  @override
+  void dispose() {
+    _score.dispose();
+    _source.dispose();
+    _sourceFocus.dispose();
+    super.dispose();
+  }
+
+  void _apply(ScoreReading r) {
+    _found = r.scores;
+    if (r.found) {
+      _score.text = '${r.scores.first}';
+      if (r.source != null) _source.text = r.source!;
+      _note = r.scores.length > 1 ? 'Found more than one: tap the right one.' : 'Read from the picture. Check it.';
+    } else {
+      _note = 'Couldn\'t find a score in that picture. Type it in.';
+    }
+  }
+
+  Future<void> _fromImage() async {
+    final scanner = widget.scanner!;
+    final path = await scanner.pickImage();
+    if (path == null || !mounted) return;
+    setState(() => _reading = true);
+    ScoreReading r;
+    try {
+      r = await scanner.read(path);
+    } catch (_) {
+      r = const ScoreReading();
+    }
+    if (!mounted) return;
+    setState(() {
+      _reading = false;
+      _apply(r);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final existing = widget.existing;
+    final score = parseScore(_score.text);
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: Text(existing == null ? 'Add a credit score' : 'Credit score'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  key: const Key('scorePrevMonth'),
+                  onPressed: existing != null ? null : () => setState(() => _month = _month.plus(-1)),
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Expanded(child: Text(_monthName(_month), textAlign: TextAlign.center)),
+                IconButton(
+                  onPressed: existing != null || _month == Month.of(widget.today)
+                      ? null
+                      : () => setState(() => _month = _month.plus(1)),
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+            if (widget.scanner != null)
+              OutlinedButton.icon(
+                key: const Key('scoreFromImage'),
+                onPressed: _reading ? null : _fromImage,
+                icon: _reading
+                    ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.image_search),
+                label: Text(_reading ? 'Reading…' : 'From a screenshot'),
+              ),
+            TextField(
+              key: const Key('scoreField'),
+              controller: _score,
+              autofocus: existing == null && widget.reading == null,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: 'Score (300–850)',
+                errorText: _score.text.isNotEmpty && score == null ? 'Between 300 and 850' : null,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            if (_note != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  _note!,
+                  key: const Key('scoreNote'),
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ),
+            if (_found.length > 1)
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final n in _found)
+                    ChoiceChip(
+                      key: Key('found_$n'),
+                      label: Text('$n'),
+                      selected: score == n,
+                      onSelected: (_) => setState(() => _score.text = '$n'),
+                    ),
+                ],
+              ),
+            const SizedBox(height: 8),
+            Autocomplete<String>(
+              textEditingController: _source,
+              focusNode: _sourceFocus,
+              optionsBuilder: (v) => scoreSources.where((s) => s.toLowerCase().contains(v.text.toLowerCase())),
+              fieldViewBuilder: (context, controller, focus, submit) => TextField(
+                key: const Key('scoreSource'),
+                controller: controller,
+                focusNode: focus,
+                decoration: const InputDecoration(labelText: 'From (optional)', hintText: 'e.g. Experian FICO 8'),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        if (widget.onDelete != null)
+          TextButton(
+            onPressed: () {
+              widget.onDelete!();
+              Navigator.pop(context);
+            },
+            child: const Text('Delete'),
+          ),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(
+          key: const Key('saveScore'),
+          onPressed: score == null
+              ? null
+              : () => Navigator.pop(
+                  context,
+                  CreditScore(
+                    month: _month,
+                    score: score,
+                    source: _source.text.trim(),
+                    utilization: existing != null ? existing.utilization : widget.utilization,
+                    enteredAt: DateTime.now(),
+                  ),
+                ),
+          child: const Text('Save'),
+        ),
+      ],
+    );
+  }
 }

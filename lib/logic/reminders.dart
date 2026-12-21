@@ -1,11 +1,15 @@
 import 'bills.dart';
+import 'credit_score.dart';
 import 'debt_plan.dart';
 import 'forecast.dart';
 import 'money.dart';
 
+/// Notification payload that opens the credit score entry.
+const addScorePayload = 'addCreditScore';
+
 /// One phone reminder.
 class Reminder {
-  const Reminder({required this.id, required this.at, required this.title, required this.body});
+  const Reminder({required this.id, required this.at, required this.title, required this.body, this.payload});
 
   /// Stable for the same bill and due date, so rescheduling replaces it.
   final int id;
@@ -13,7 +17,10 @@ class Reminder {
   final String title;
   final String body;
 
-  String get signature => '$id@${at.toIso8601String()}|$title|$body';
+  /// What tapping it opens (see `app_requests.dart`); null = the app.
+  final String? payload;
+
+  String get signature => '$id@${at.toIso8601String()}|$title|$body|$payload';
 }
 
 /// The hour reminders go off.
@@ -100,6 +107,26 @@ Reminder? overdraftReminder(CashForecast f, DateTime now) {
     title: 'Checking may go below \$0 on ${short.month}/${short.day}',
     body: 'The forecast shows ${formatCents(low)} that day. Move money into checking before then.',
   );
+}
+
+/// The next three monthly reminders, on [day] at [reminderHour], to add a
+/// credit score; this month's is left out once its score is in.
+List<Reminder> scoreReminders({required ScoreHistory history, required DateTime now, required int day}) {
+  final out = <Reminder>[];
+  for (var i = 0; out.length < 3 && i < 4; i++) {
+    final at = DateTime(now.year, now.month + i, day.clamp(1, 28), reminderHour);
+    if (!at.isAfter(now) || !history.dueFor(at)) continue;
+    out.add(
+      Reminder(
+        id: _id('score:${at.year}-${at.month}'),
+        at: at,
+        title: 'Time to add your credit score',
+        body: 'Take a screenshot of it in your card\'s app or Credit Karma, then share it to Debt Ridder.',
+        payload: addScorePayload,
+      ),
+    );
+  }
+  return out;
 }
 
 /// A positive 31-bit id from [s] (FNV-1a), the same on every run.

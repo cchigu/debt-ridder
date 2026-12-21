@@ -231,6 +231,8 @@ class FinanceData extends ChangeNotifier {
         if (prefs.billReminders)
           ...buildReminders(bills: bills(now), debts: debtPlan(now), now: now, daysBefore: prefs.reminderDays),
         if (prefs.overdraftAlerts) ?overdraftReminder(forecast(now), now),
+        if (prefs.scoreReminderDay case final day? when creditScores != null)
+          ...scoreReminders(history: scoreHistory, now: now, day: day),
       ];
       final sig = list.map((x) => x.signature).join('\n');
       if (sig == _reminderSignature) return;
@@ -252,6 +254,15 @@ class FinanceData extends ChangeNotifier {
   Future<bool> setOverdraftAlerts(bool on) async {
     if (on && reminders != null && !await reminders!.enable()) return false;
     await repo.savePrefs(prefs.copyWith(overdraftAlerts: on));
+    return true;
+  }
+
+  /// Sets the day of the month for the credit score reminder (asking the
+  /// phone's permission), or turns it off with null. False if the person
+  /// said no to notifications.
+  Future<bool> setScoreReminder(int? day) async {
+    if (day != null && reminders != null && !await reminders!.enable()) return false;
+    await repo.savePrefs(prefs.copyWith(scoreReminderDay: day, clearScoreReminder: day == null));
     return true;
   }
 
