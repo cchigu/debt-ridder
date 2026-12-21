@@ -11,7 +11,9 @@ import '../widgets/common.dart';
 Future<void> openRulesScreen(BuildContext context) {
   final data = AppScope.of(context);
   return Navigator.of(context).push(
-    MaterialPageRoute(builder: (_) => AppScope(data: data, child: const RulesScreen())),
+    MaterialPageRoute(
+      builder: (_) => AppScope(data: data, child: const RulesScreen()),
+    ),
   );
 }
 
@@ -122,7 +124,9 @@ class _RuleEditorState extends State<RuleEditor> {
     super.initState();
     final r = widget.rule;
     final t = widget.from;
-    final fromText = t == null ? '' : ((t.merchantName?.trim().isNotEmpty ?? false) ? t.merchantName!.trim() : t.name.trim());
+    final fromText = t == null
+        ? ''
+        : ((t.merchantName?.trim().isNotEmpty ?? false) ? t.merchantName!.trim() : t.name.trim());
     _pattern = TextEditingController(text: r?.pattern ?? fromText);
     _rename = TextEditingController(text: r?.renameTo ?? '');
     _mode = r?.mode ?? MatchMode.contains;

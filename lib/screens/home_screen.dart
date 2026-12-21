@@ -8,6 +8,8 @@ import '../theme.dart';
 import '../widgets/bank_actions.dart';
 import '../widgets/common.dart';
 import 'account_editor.dart';
+import 'income_screen.dart';
+import 'spending_screen.dart';
 
 /// Where things stand: debt, cash, credit use and what's due next.
 class HomeScreen extends StatelessWidget {
@@ -155,6 +157,10 @@ class _Overview extends StatelessWidget {
             trailing: Money(s.minimumsCents, style: theme.textTheme.titleMedium),
           ),
         ),
+        if (data.transactions?.isNotEmpty ?? false) ...[
+          const SizedBox(height: 12),
+          _ThisMonth(data: data, today: today),
+        ],
         if (s.upcoming.isNotEmpty) ...[
           const SectionHeader('Coming up'),
           Card(
@@ -164,6 +170,76 @@ class _Overview extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Income and spending so far this month, and the next paycheck.
+class _ThisMonth extends StatelessWidget {
+  const _ThisMonth({required this.data, required this.today});
+
+  final FinanceData data;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final report = data.report(today);
+    final plan = data.income(today);
+    final next = plan.nextPaycheck;
+    final m = report.thisMonth;
+    return Card(
+      child: InkWell(
+        key: const Key('homeThisMonth'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => openIncomeScreen(context, today: today),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${DateFormat('MMMM').format(m.start)} so far', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Income', style: theme.textTheme.bodySmall),
+                        Money(
+                          report.incomeIn(m),
+                          showCents: false,
+                          color: scheme.positive,
+                          style: theme.textTheme.titleLarge,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Spent', style: theme.textTheme.bodySmall),
+                        Money(report.spentIn(m), showCents: false, style: theme.textTheme.titleLarge),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (next != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Next paycheck ${nextPayLabel(next.nextPay!, today)}: about '
+                  '${formatCents(next.typicalCents, showCents: false)}',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

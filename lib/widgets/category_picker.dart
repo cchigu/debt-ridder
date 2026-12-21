@@ -47,7 +47,10 @@ class CategoryAvatar extends StatelessWidget {
     final c = category;
     final scheme = Theme.of(context).colorScheme;
     if (c == null) {
-      return CircleAvatar(radius: radius, child: Icon(Icons.label_outline, size: radius));
+      return CircleAvatar(
+        radius: radius,
+        child: Icon(Icons.label_outline, size: radius),
+      );
     }
     return CircleAvatar(
       radius: radius,

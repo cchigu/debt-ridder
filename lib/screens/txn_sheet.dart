@@ -64,7 +64,9 @@ class TxnSheet extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         const SizedBox(height: 4),
-        Center(child: TxnLogo(txn: t, category: cz.category(ct.categoryId))),
+        Center(
+          child: TxnLogo(txn: t, category: cz.category(ct.categoryId)),
+        ),
         const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -245,7 +247,9 @@ class TxnSheet extends StatelessWidget {
 
 /// FOOD_AND_DRINK_COFFEE under FOOD_AND_DRINK → "Coffee".
 String _detailLabel(String? primary, String detailed) {
-  final rest = primary != null && detailed.startsWith('${primary}_') ? detailed.substring(primary.length + 1) : detailed;
+  final rest = primary != null && detailed.startsWith('${primary}_')
+      ? detailed.substring(primary.length + 1)
+      : detailed;
   return prettyCategory(rest);
 }
 

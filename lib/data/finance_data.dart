@@ -5,7 +5,10 @@ import 'package:flutter/foundation.dart' show ChangeNotifier;
 import '../models/account.dart';
 import '../models/category.dart';
 import '../logic/categorize.dart';
+import '../logic/income.dart';
+import '../logic/monthly.dart';
 import '../models/connection.dart';
+import '../models/income_override.dart';
 import '../models/rule.dart';
 import '../models/transaction.dart';
 import '../models/txn_edit.dart';
@@ -39,6 +42,10 @@ class FinanceData extends ChangeNotifier {
         _categorizer = null;
         notifyListeners();
       }, onError: _failed),
+      repo.watchIncomeOverrides().listen((v) {
+        incomeOverrides = v;
+        notifyListeners();
+      }, onError: _failed),
       repo.watchEdits().listen((v) {
         edits = v;
         _categorizer = null;
@@ -62,7 +69,16 @@ class FinanceData extends ChangeNotifier {
   Map<String, TxnEdit>? edits;
   Object? error;
 
+  Map<String, IncomeOverride>? incomeOverrides;
+
   Categorizer? _categorizer;
+
+  /// Month-by-month spending and income as of [today].
+  MonthlyReport report(DateTime today) => MonthlyReport.of(categorizer, transactions ?? const [], today);
+
+  /// Income sources and the pay schedule as of [today].
+  IncomePlan income(DateTime today) =>
+      detectIncome(categorizer, transactions ?? const [], today, overrides: incomeOverrides ?? const {});
 
   /// Names and categories for transactions, rebuilt when categories, rules
   /// or edits change.

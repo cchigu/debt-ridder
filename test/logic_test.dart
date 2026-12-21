@@ -6,15 +6,15 @@ import 'package:debt_ridder/models/category.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Account card(String id, int balance, {int? limit, int? min, int? due, bool archived = false}) => Account(
-      id: id,
-      name: id,
-      type: AccountType.creditCard,
-      balanceCents: balance,
-      creditLimitCents: limit,
-      minPaymentCents: min,
-      dueDay: due,
-      archived: archived,
-    );
+  id: id,
+  name: id,
+  type: AccountType.creditCard,
+  balanceCents: balance,
+  creditLimitCents: limit,
+  minPaymentCents: min,
+  dueDay: due,
+  archived: archived,
+);
 
 void main() {
   group('money', () {

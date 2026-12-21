@@ -4,6 +4,7 @@ import '../logic/default_categories.dart';
 import '../models/account.dart';
 import '../models/category.dart';
 import '../models/connection.dart';
+import '../models/income_override.dart';
 import '../models/rule.dart';
 import '../models/transaction.dart';
 import '../models/txn_edit.dart';
@@ -41,6 +42,12 @@ abstract class FinanceRepository {
 
   /// Saves an edit, or deletes it when it no longer changes anything.
   Future<void> saveEdit(TxnEdit edit);
+
+  /// The person's corrections to income sources, by source key.
+  Stream<Map<String, IncomeOverride>> watchIncomeOverrides();
+
+  /// Saves a correction, or deletes it when it changes nothing.
+  Future<void> saveIncomeOverride(IncomeOverride o);
 
   /// A new, unused document id.
   String newId();
@@ -80,7 +87,11 @@ class MemoryRepository implements FinanceRepository {
     this.connections = const [],
     List<Rule> rules = const [],
     List<TxnEdit> edits = const [],
+    List<IncomeOverride> incomeOverrides = const [],
   }) {
+    for (final o in incomeOverrides) {
+      _income[o.key] = o;
+    }
     for (final r in rules) {
       _rules[r.id] = r;
     }
@@ -99,6 +110,8 @@ class MemoryRepository implements FinanceRepository {
   final List<Connection> connections;
   final _accounts = <String, Account>{};
   final _categories = <String, Category>{};
+  final _income = <String, IncomeOverride>{};
+  final _incomeCtl = StreamController<Map<String, IncomeOverride>>.broadcast();
   final _rules = <String, Rule>{};
   final _edits = <String, TxnEdit>{};
   final _rulesCtl = StreamController<List<Rule>>.broadcast();
@@ -204,6 +217,24 @@ class MemoryRepository implements FinanceRepository {
       _edits[edit.txnId] = edit;
     }
     _editsCtl.add(edits);
+  }
+
+  Map<String, IncomeOverride> get incomeOverrides => Map.of(_income);
+
+  @override
+  Stream<Map<String, IncomeOverride>> watchIncomeOverrides() async* {
+    yield incomeOverrides;
+    yield* _incomeCtl.stream;
+  }
+
+  @override
+  Future<void> saveIncomeOverride(IncomeOverride o) async {
+    if (o.isEmpty) {
+      _income.remove(o.key);
+    } else {
+      _income[o.key] = o;
+    }
+    _incomeCtl.add(incomeOverrides);
   }
 
   @override

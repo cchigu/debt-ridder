@@ -46,6 +46,7 @@ class Categorizer {
 
   final Map<String, Category> _categories;
   final List<Rule> _rules;
+
   /// The person's changes, by transaction id.
   final Map<String, TxnEdit> edits;
   final _cache = Expando<CategorizedTxn>();

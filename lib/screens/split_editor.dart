@@ -70,8 +70,7 @@ class _SplitEditorState extends State<SplitEditor> {
 
   int get _assigned => _parts.fold(0, (sum, p) => sum + (_cents(p) ?? 0));
 
-  bool get _valid =>
-      _parts.length >= 2 && _parts.every((p) => (_cents(p) ?? 0) > 0) && _assigned == _total;
+  bool get _valid => _parts.length >= 2 && _parts.every((p) => (_cents(p) ?? 0) > 0) && _assigned == _total;
 
   void _save() {
     final base = widget.edit ?? TxnEdit(txnId: widget.txn.id);
@@ -173,7 +172,9 @@ class _SplitEditorState extends State<SplitEditor> {
               ),
               const Spacer(),
               Text(
-                left == 0 ? 'All assigned' : (left > 0 ? '${formatCents(left)} left' : '${formatCents(-left)} too much'),
+                left == 0
+                    ? 'All assigned'
+                    : (left > 0 ? '${formatCents(left)} left' : '${formatCents(-left)} too much'),
                 key: const Key('splitLeft'),
                 style: TextStyle(color: left == 0 ? scheme.positive : scheme.negative, fontWeight: FontWeight.w600),
               ),

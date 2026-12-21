@@ -12,10 +12,12 @@ import 'package:flutter_test/flutter_test.dart';
 Future<FinanceData> pump(WidgetTester tester, MemoryRepository repo, Widget screen) async {
   final data = FinanceData(repo);
   addTearDown(data.dispose);
-  await tester.pumpWidget(MaterialApp(
-    theme: buildTheme(Brightness.light),
-    home: AppScope(data: data, child: screen),
-  ));
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(Brightness.light),
+      home: AppScope(data: data, child: screen),
+    ),
+  );
   await tester.pumpAndSettle();
   return data;
 }
@@ -28,18 +30,20 @@ void main() {
   });
 
   testWidgets('home: totals, credit used and what is due', (tester) async {
-    final repo = MemoryRepository(accounts: const [
-      Account(id: 'chk', name: 'Checking', type: AccountType.checking, balanceCents: 200000),
-      Account(
-        id: 'card',
-        name: 'Freedom',
-        type: AccountType.creditCard,
-        balanceCents: 250000,
-        creditLimitCents: 1000000,
-        minPaymentCents: 7500,
-        dueDay: 28,
-      ),
-    ]);
+    final repo = MemoryRepository(
+      accounts: const [
+        Account(id: 'chk', name: 'Checking', type: AccountType.checking, balanceCents: 200000),
+        Account(
+          id: 'card',
+          name: 'Freedom',
+          type: AccountType.creditCard,
+          balanceCents: 250000,
+          creditLimitCents: 1000000,
+          minPaymentCents: 7500,
+          dueDay: 28,
+        ),
+      ],
+    );
     await pump(tester, repo, HomeScreen(today: DateTime(2026, 12, 21)));
     expect(find.text(r'$2,500'), findsWidgets); // total debt
     expect(find.text('25%'), findsOneWidget);

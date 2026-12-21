@@ -4,6 +4,7 @@ import '../logic/default_categories.dart';
 import '../models/account.dart';
 import '../models/category.dart';
 import '../models/connection.dart';
+import '../models/income_override.dart';
 import '../models/rule.dart';
 import '../models/transaction.dart';
 import '../models/txn_edit.dart';
@@ -105,6 +106,16 @@ class FirestoreRepository implements FinanceRepository {
   @override
   Future<void> saveEdit(TxnEdit edit) =>
       edit.isEmpty ? _edits.doc(edit.txnId).delete() : _edits.doc(edit.txnId).set(edit.toMap());
+
+  CollectionReference<Map<String, dynamic>> get _income => _user.collection('incomeSources');
+
+  @override
+  Stream<Map<String, IncomeOverride>> watchIncomeOverrides() =>
+      _income.snapshots().map((s) => {for (final d in s.docs) d.id: IncomeOverride.fromMap(d.id, d.data())});
+
+  @override
+  Future<void> saveIncomeOverride(IncomeOverride o) =>
+      o.isEmpty ? _income.doc(o.key).delete() : _income.doc(o.key).set(o.toMap());
 
   @override
   String newId() => _accounts.doc().id;

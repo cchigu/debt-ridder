@@ -352,7 +352,10 @@ class TxnTile extends StatelessWidget {
           if (t.pending)
             Padding(
               padding: const EdgeInsets.only(right: 6),
-              child: Text('Pending', style: TextStyle(color: scheme.caution, fontWeight: FontWeight.w600)),
+              child: Text(
+                'Pending',
+                style: TextStyle(color: scheme.caution, fontWeight: FontWeight.w600),
+              ),
             ),
           Flexible(
             child: Text(
@@ -363,9 +366,7 @@ class TxnTile extends StatelessWidget {
             ),
           ),
           if (account != null)
-            Expanded(
-              child: Text(' · ${account!.displayName}', maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
+            Expanded(child: Text(' · ${account!.displayName}', maxLines: 1, overflow: TextOverflow.ellipsis)),
         ],
       ),
       trailing: Money(

@@ -82,9 +82,23 @@ void main() {
     test('every automatic id is a built-in category', () {
       final ids = {for (final c in cats) c.id};
       const primaries = [
-        'INCOME', 'TRANSFER_IN', 'TRANSFER_OUT', 'LOAN_PAYMENTS', 'BANK_FEES', 'ENTERTAINMENT', 'FOOD_AND_DRINK',
-        'GENERAL_MERCHANDISE', 'HOME_IMPROVEMENT', 'MEDICAL', 'PERSONAL_CARE', 'GENERAL_SERVICES',
-        'GOVERNMENT_AND_NON_PROFIT', 'TRANSPORTATION', 'TRAVEL', 'RENT_AND_UTILITIES', 'LOAN_DISBURSEMENTS',
+        'INCOME',
+        'TRANSFER_IN',
+        'TRANSFER_OUT',
+        'LOAN_PAYMENTS',
+        'BANK_FEES',
+        'ENTERTAINMENT',
+        'FOOD_AND_DRINK',
+        'GENERAL_MERCHANDISE',
+        'HOME_IMPROVEMENT',
+        'MEDICAL',
+        'PERSONAL_CARE',
+        'GENERAL_SERVICES',
+        'GOVERNMENT_AND_NON_PROFIT',
+        'TRANSPORTATION',
+        'TRAVEL',
+        'RENT_AND_UTILITIES',
+        'LOAN_DISBURSEMENTS',
       ];
       for (final p in primaries) {
         expect(ids, contains(automaticCategory(p, null)), reason: p);
@@ -105,7 +119,10 @@ void main() {
       expect(byRule.title, 'Amazon');
       expect(byRule.source, CategorySource.rule);
 
-      final byHand = cz(rules: [rule], edits: [const TxnEdit(txnId: 'a', categoryId: 'groceries', rename: 'Groceries run')]).of(amazon);
+      final byHand = cz(
+        rules: [rule],
+        edits: [const TxnEdit(txnId: 'a', categoryId: 'groceries', rename: 'Groceries run')],
+      ).of(amazon);
       expect(byHand.categoryId, 'groceries');
       expect(byHand.title, 'Groceries run');
       expect(byHand.source, CategorySource.manual);
@@ -124,26 +141,51 @@ void main() {
       expect(Rule(id: 'x', pattern: 'mktp', mode: MatchMode.startsWith, categoryId: 'gifts').matches(amazon), isFalse);
       expect(Rule(id: 'x', pattern: 'amzn mktp', mode: MatchMode.equals, categoryId: 'gifts').matches(amazon), isFalse);
       // Matches Plaid's merchant name too.
-      expect(Rule(id: 'x', pattern: 'starbucks', categoryId: 'coffee').matches(txn('s', 5, name: 'SQ *SBUX 123', merchant: 'Starbucks')), isTrue);
+      expect(
+        Rule(
+          id: 'x',
+          pattern: 'starbucks',
+          categoryId: 'coffee',
+        ).matches(txn('s', 5, name: 'SQ *SBUX 123', merchant: 'Starbucks')),
+        isTrue,
+      );
       // A rule that does nothing is ignored.
-      expect(cz(rules: [const Rule(id: 'z', pattern: 'amzn')]).of(amazon).source, CategorySource.automatic);
+      expect(
+        cz(
+          rules: [const Rule(id: 'z', pattern: 'amzn')],
+        ).of(amazon).source,
+        CategorySource.automatic,
+      );
     });
 
     test('an edit made while pending carries over to the posted transaction', () {
       final posted = txn('posted', 3000, name: 'AMZN Mktp', pendingId: 'pend');
-      final c = cz(edits: [const TxnEdit(txnId: 'pend', categoryId: 'travel')]);
+      final c = cz(
+        edits: [const TxnEdit(txnId: 'pend', categoryId: 'travel')],
+      );
       expect(c.of(posted).categoryId, 'travel');
       expect(c.of(posted).edit?.txnId, 'pend');
     });
 
     test('unknown or deleted category falls back to Uncategorized', () {
-      expect(cz(edits: [const TxnEdit(txnId: 'a', categoryId: 'gone')]).of(amazon).categoryId, 'uncategorized');
+      expect(
+        cz(
+          edits: [const TxnEdit(txnId: 'a', categoryId: 'gone')],
+        ).of(amazon).categoryId,
+        'uncategorized',
+      );
     });
 
     test('splits, and totals leave out transfers and card payments', () {
       final target = txn('t', 10000, merchant: 'Target', pfc: 'GENERAL_MERCHANDISE');
       final paycheck = txn('p', -250000, pfc: 'INCOME', detail: 'INCOME_WAGES', account: 'chk');
-      final cardPay = txn('cp', 50000, pfc: 'LOAN_PAYMENTS', detail: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT', account: 'chk');
+      final cardPay = txn(
+        'cp',
+        50000,
+        pfc: 'LOAN_PAYMENTS',
+        detail: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT',
+        account: 'chk',
+      );
       final cardPayIn = txn('cpi', -50000, pfc: 'LOAN_PAYMENTS', detail: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT');
       final interest = txn('i', 1234, pfc: 'BANK_FEES', detail: 'BANK_FEES_INTEREST_CHARGE');
       final refund = txn('rf', -2000, pfc: 'GENERAL_MERCHANDISE');
@@ -156,7 +198,12 @@ void main() {
       expect(t.spentCents, 10000 + 1234 - 2000);
       expect(t.incomeCents, 250000);
       expect(t.notCountedCents, 0);
-      expect(c.spendingByCategory(all), {'groceries': 6000, 'shopping': 4000 - 2000, 'paycheck': -250000, 'interest_fees': 1234});
+      expect(c.spendingByCategory(all), {
+        'groceries': 6000,
+        'shopping': 4000 - 2000,
+        'paycheck': -250000,
+        'interest_fees': 1234,
+      });
     });
   });
 
@@ -169,7 +216,9 @@ void main() {
     ];
     final c = cz(
       rules: [const Rule(id: 'r', pattern: 'costco', renameTo: 'Costco Wholesale')],
-      edits: [const TxnEdit(txnId: 'sp', splits: [TxnSplit('groceries', 6000), TxnSplit('savings', 3000)])],
+      edits: [
+        const TxnEdit(txnId: 'sp', splits: [TxnSplit('groceries', 6000), TxnSplit('savings', 3000)]),
+      ],
     );
     List<String> ids(ActivityFilter f) => [for (final t in f.apply(list, today, cz: c)) t.id];
 
@@ -189,10 +238,20 @@ void main() {
 
   group('storage', () {
     test('rule and edit survive a round trip', () {
-      const r = Rule(id: 'r', pattern: 'Uber', mode: MatchMode.startsWith, accountId: 'card', renameTo: 'Uber', categoryId: 'car', order: 3);
+      const r = Rule(
+        id: 'r',
+        pattern: 'Uber',
+        mode: MatchMode.startsWith,
+        accountId: 'card',
+        renameTo: 'Uber',
+        categoryId: 'car',
+        order: 3,
+      );
       final back = Rule.fromMap('r', r.toMap());
-      expect([back.pattern, back.mode, back.accountId, back.renameTo, back.categoryId, back.order],
-          ['Uber', MatchMode.startsWith, 'card', 'Uber', 'car', 3]);
+      expect(
+        [back.pattern, back.mode, back.accountId, back.renameTo, back.categoryId, back.order],
+        ['Uber', MatchMode.startsWith, 'card', 'Uber', 'car', 3],
+      );
       expect(Rule.fromMap('r', {'pattern': 'x', 'renameTo': '  '}).renameTo, isNull);
 
       const e = TxnEdit(txnId: 't', rename: 'Lunch', splits: [TxnSplit('dining', 700), TxnSplit('coffee', 300)]);
@@ -220,8 +279,23 @@ void main() {
     final repo = MemoryRepository(
       categories: cats,
       transactions: [
-        txn('s1', 589, name: 'SQ *SBUX', merchant: 'Starbucks', pfc: 'FOOD_AND_DRINK', detail: 'FOOD_AND_DRINK_RESTAURANT'),
-        txn('s2', 650, name: 'SQ *SBUX', merchant: 'Starbucks', pfc: 'FOOD_AND_DRINK', detail: 'FOOD_AND_DRINK_RESTAURANT', date: DateTime(2026, 12, 19)),
+        txn(
+          's1',
+          589,
+          name: 'SQ *SBUX',
+          merchant: 'Starbucks',
+          pfc: 'FOOD_AND_DRINK',
+          detail: 'FOOD_AND_DRINK_RESTAURANT',
+        ),
+        txn(
+          's2',
+          650,
+          name: 'SQ *SBUX',
+          merchant: 'Starbucks',
+          pfc: 'FOOD_AND_DRINK',
+          detail: 'FOOD_AND_DRINK_RESTAURANT',
+          date: DateTime(2026, 12, 19),
+        ),
       ],
     );
     await pump(tester, repo, ActivityScreen(today: today));
@@ -302,7 +376,11 @@ void main() {
   testWidgets('rule editor shows matches and needs an action', (tester) async {
     final repo = MemoryRepository(
       categories: cats,
-      transactions: [txn('a', 3000, name: 'AMZN Mktp US'), txn('b', 2000, name: 'AMZN Mktp CA'), txn('c', 100, name: 'Shell')],
+      transactions: [
+        txn('a', 3000, name: 'AMZN Mktp US'),
+        txn('b', 2000, name: 'AMZN Mktp CA'),
+        txn('c', 100, name: 'Shell'),
+      ],
     );
     await pump(tester, repo, const RuleEditor());
     await tester.enterText(find.byKey(const Key('rulePattern')), 'amzn');

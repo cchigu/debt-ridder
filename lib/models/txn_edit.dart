@@ -63,7 +63,8 @@ class TxnSplit {
       TxnSplit((m['categoryId'] as String?) ?? 'uncategorized', (m['amountCents'] as num?)?.toInt() ?? 0);
 
   @override
-  bool operator ==(Object other) => other is TxnSplit && other.categoryId == categoryId && other.amountCents == amountCents;
+  bool operator ==(Object other) =>
+      other is TxnSplit && other.categoryId == categoryId && other.amountCents == amountCents;
 
   @override
   int get hashCode => Object.hash(categoryId, amountCents);

@@ -74,12 +74,7 @@ class ActivityFilter {
   /// [accountName] lets a search match the account, e.g. "freedom". With
   /// [cz], the person's names and categories are used; without it, money
   /// in/out goes by sign alone.
-  List<Txn> apply(
-    List<Txn> all,
-    DateTime today, {
-    String Function(String accountId)? accountName,
-    Categorizer? cz,
-  }) {
+  List<Txn> apply(List<Txn> all, DateTime today, {String Function(String accountId)? accountName, Categorizer? cz}) {
     final (from, to) = period.range(today);
     final q = query.trim().toLowerCase();
     return [

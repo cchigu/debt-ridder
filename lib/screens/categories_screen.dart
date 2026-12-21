@@ -65,9 +65,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   child: Text(
                     'Card and loan payments, savings and transfers aren\'t counted as spending, so paying '
                     'a card doesn\'t count its purchases twice. Interest and fees are counted.',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ),
                 for (final group in CategoryGroup.values)

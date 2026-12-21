@@ -4,9 +4,9 @@ import '../data/settings.dart';
 import '../services/auth.dart';
 import 'accounts_screen.dart';
 import 'activity_screen.dart';
-import 'categories_screen.dart';
 import 'home_screen.dart';
 import 'settings_screen.dart';
+import 'spending_screen.dart';
 
 /// The tabs at the bottom of the app.
 class Shell extends StatefulWidget {
@@ -31,7 +31,7 @@ class _ShellState extends State<Shell> {
           const HomeScreen(),
           const ActivityScreen(),
           const AccountsScreen(),
-          const CategoriesScreen(),
+          const SpendingScreen(),
           SettingsScreen(auth: widget.auth, settings: widget.settings),
         ],
       ),
@@ -55,9 +55,9 @@ class _ShellState extends State<Shell> {
             label: 'Accounts',
           ),
           NavigationDestination(
-            icon: Icon(Icons.category_outlined),
-            selectedIcon: Icon(Icons.category),
-            label: 'Categories',
+            icon: Icon(Icons.pie_chart_outline),
+            selectedIcon: Icon(Icons.pie_chart),
+            label: 'Spending',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),

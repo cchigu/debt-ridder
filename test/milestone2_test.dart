@@ -14,18 +14,25 @@ import 'package:flutter_test/flutter_test.dart';
 
 final today = DateTime(2026, 12, 21);
 
-Txn txn(String id, int cents, DateTime date,
-        {String account = 'card', String name = 'Thing', String? merchant, String? pfc, bool pending = false}) =>
-    Txn(
-      id: id,
-      accountId: account,
-      amountCents: cents,
-      date: date,
-      name: name,
-      merchantName: merchant,
-      pfcPrimary: pfc,
-      pending: pending,
-    );
+Txn txn(
+  String id,
+  int cents,
+  DateTime date, {
+  String account = 'card',
+  String name = 'Thing',
+  String? merchant,
+  String? pfc,
+  bool pending = false,
+}) => Txn(
+  id: id,
+  accountId: account,
+  amountCents: cents,
+  date: date,
+  name: name,
+  merchantName: merchant,
+  pfcPrimary: pfc,
+  pending: pending,
+);
 
 final txns = [
   txn('t1', 589, DateTime(2026, 12, 21), merchant: 'Starbucks', pfc: 'FOOD_AND_DRINK', pending: true),
@@ -66,10 +73,12 @@ const checking = Account(
 Future<void> pump(WidgetTester tester, MemoryRepository repo, Widget screen) async {
   final data = FinanceData(repo);
   addTearDown(data.dispose);
-  await tester.pumpWidget(MaterialApp(
-    theme: buildTheme(Brightness.light),
-    home: AppScope(data: data, child: screen),
-  ));
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(Brightness.light),
+      home: AppScope(data: data, child: screen),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -101,10 +110,12 @@ void main() {
 
     test('search matches merchant, raw name, category, account and amount', () {
       List<String> q(String s) => [
-            for (final t in ActivityFilter(period: Period.all, query: s)
-                .apply(txns, today, accountName: (id) => id == 'chk' ? 'Plaid Checking' : 'Freedom'))
-              t.id
-          ];
+        for (final t in ActivityFilter(
+          period: Period.all,
+          query: s,
+        ).apply(txns, today, accountName: (id) => id == 'chk' ? 'Plaid Checking' : 'Freedom'))
+          t.id,
+      ];
       expect(q('spark'), ['t2']);
       expect(q('payroll'), ['t3']);
       expect(q('entertain'), ['t4']);
@@ -213,7 +224,11 @@ void main() {
     expect(field('apr').enabled, isFalse);
     expect(field('due').enabled, isFalse);
     // Plaid never sends this one, so it stays editable.
-    await tester.scrollUntilVisible(find.text('Promo rate'), 200, scrollable: find.descendant(of: find.byType(AccountEditor), matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(
+      find.text('Promo rate'),
+      200,
+      scrollable: find.descendant(of: find.byType(AccountEditor), matching: find.byType(Scrollable)).first,
+    );
     expect(tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'Promo rate')).onChanged, isNotNull);
   });
 }
