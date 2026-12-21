@@ -129,6 +129,35 @@ void main() {
   });
 
   group('pay schedule', () {
+    test('twice a month in windows (1st-8th, 15th-23rd), with a bonus and an expense refund', () {
+      final days = [
+        DateTime(2026, 12, 18),
+        DateTime(2026, 12, 4),
+        DateTime(2026, 11, 6),
+        DateTime(2026, 10, 23),
+        DateTime(2026, 10, 2),
+        DateTime(2026, 9, 16),
+        DateTime(2026, 9, 8),
+        DateTime(2026, 8, 21),
+        DateTime(2026, 8, 1),
+      ];
+      final list = [
+        for (final d in days) pay(d, 210000),
+        pay(DateTime(2026, 11, 20), 600000), // paycheck plus bonus
+        pay(DateTime(2026, 10, 10), 8500), // expense refund
+      ];
+      final s = detectIncome(cz(), list, today).sources.single;
+      expect(s.schedule, PaySchedule.semimonthly);
+      expect(s.typicalCents, 210000);
+      expect(s.monthlyCents, 420000);
+      expect(s.payments.where((p) => p.extra).map((p) => p.cents), [600000, 8500]);
+      expect(s.nextPay, DateTime(2027, 1, 6), reason: 'the latest day it has come lately');
+      expect(s.nextPayFrom, DateTime(2027, 1, 2));
+      final waiting = detectIncome(cz(), list.where((t) => t.date != DateTime(2026, 12, 18)).toList(), today);
+      expect(waiting.sources.single.nextPay, DateTime(2026, 12, 23));
+      expect(waiting.sources.single.nextPayFrom, today);
+    });
+
     test('detects each schedule', () {
       expect(detectSchedule(biweekly(6)), PaySchedule.biweekly);
       expect(detectSchedule([for (var i = 0; i < 6; i++) DateTime(2026, 12, 18 - 7 * i)]), PaySchedule.weekly);

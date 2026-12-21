@@ -4,13 +4,17 @@ import 'categorize.dart';
 
 /// One deposit (same-day deposits from one source are added together).
 class Payment {
-  const Payment(this.date, this.cents, this.txnIds);
+  const Payment(this.date, this.cents, this.txnIds, {this.extra = false});
 
   final DateTime date;
 
   /// Positive.
   final int cents;
   final List<String> txnIds;
+
+  /// Far from the usual amount (a bonus, an expense refund): left out of
+  /// the schedule and the usual amount.
+  final bool extra;
 }
 
 /// Somewhere money comes from: a job's paychecks, interest, benefits.
@@ -27,6 +31,7 @@ class IncomeSource {
     required this.nextPay,
     required this.monthlyCents,
     this.override,
+    this.nextPayFrom,
   });
 
   /// Stable id for the source, from its name.
@@ -48,6 +53,11 @@ class IncomeSource {
   /// When the next payment should land; null if there's no schedule or it
   /// stopped.
   final DateTime? nextPay;
+
+  /// When pay comes anywhere in a window of days (the 1st–8th, say): the
+  /// earliest it could come. [nextPay] is the latest, so plans don't count
+  /// on it early. Null when it comes on one day.
+  final DateTime? nextPayFrom;
 
   /// Expected per month; 0 when stopped, ignored or one-off.
   final int monthlyCents;
@@ -107,15 +117,21 @@ IncomePlan detectIncome(
       final (sum, ids) = byDay[t.date] ?? (0, <String>[]);
       byDay[t.date] = (sum + cents, [...ids, t.id]);
     }
-    final payments = [for (final e in byDay.entries) Payment(e.key, e.value.$1, e.value.$2)]
+    final all = [for (final e in byDay.entries) Payment(e.key, e.value.$1, e.value.$2)]
       ..sort((a, b) => b.date.compareTo(a.date));
+    // Bonuses and expense refunds stand out from the usual amount.
+    final usual = _median([for (final p in all.take(8)) p.cents]);
+    bool isExtra(Payment p) => all.length >= 4 && (p.cents < usual * 0.6 || p.cents > usual * 1.6);
+    final payments = [for (final p in all) isExtra(p) ? Payment(p.date, p.cents, p.txnIds, extra: true) : p];
+    final regular = payments.where((p) => !p.extra).toList();
     // The newest transaction's name, so renames show up.
     list.sort((a, b) => b.$1.date.compareTo(a.$1.date));
     final o = overrides[key];
-    final detected = detectSchedule([for (final p in payments) p.date]);
+    final dates = [for (final p in regular) p.date];
+    final detected = detectSchedule(dates);
     final schedule = o?.schedule ?? detected;
-    final typical = o?.amountCents ?? _median([for (final p in payments.take(6)) p.cents]);
-    final last = payments.first.date;
+    final typical = o?.amountCents ?? _median([for (final p in regular.take(6)) p.cents]);
+    final last = regular.first.date;
     final gapAllowed = schedule == PaySchedule.irregular ? 75 : schedule.days * 2 + 5;
     final active = day0.difference(last).inDays <= gapAllowed;
 
@@ -129,6 +145,7 @@ IncomePlan detectIncome(
     } else {
       monthly = (typical * schedule.perMonth).round();
     }
+    final next = active ? nextPayDate(schedule, dates, day0) : null;
     sources.add(
       IncomeSource(
         key: key,
@@ -139,7 +156,8 @@ IncomePlan detectIncome(
         schedule: schedule,
         typicalCents: typical,
         active: active,
-        nextPay: active ? nextPayDate(schedule, [for (final p in payments) p.date], day0) : null,
+        nextPay: next,
+        nextPayFrom: next == null ? null : payWindowStart(schedule, dates, next, day0),
         monthlyCents: monthly,
         override: o,
       ),
@@ -201,12 +219,55 @@ PaySchedule detectSchedule(List<DateTime> dates) {
   final median = _median(gaps);
   bool allIn(int lo, int hi) => gaps.every((g) => g >= lo && g <= hi);
   if (median >= 6 && median <= 8 && allIn(5, 9)) return PaySchedule.weekly;
-  if (allIn(12, 19)) {
-    final exact = gaps.where((g) => g == 14).length;
-    return exact >= gaps.length * 0.7 ? PaySchedule.biweekly : PaySchedule.semimonthly;
+  final exact = gaps.where((g) => g == 14).length;
+  if (allIn(12, 16) && exact >= gaps.length * 0.7) return PaySchedule.biweekly;
+  // Twice a month, each in its own window of days (the 1st–8th and the
+  // 15th–23rd, say). One odd gap (a missed or late paycheck) is allowed.
+  final odd = gaps.where((g) => g < 6 || g > 25).length;
+  if (median >= 12 && median <= 18 && odd <= (gaps.length >= 4 ? 1 : 0) && _payWindows(recent) != null) {
+    return PaySchedule.semimonthly;
   }
   if (median >= 26 && median <= 34 && allIn(24, 37)) return PaySchedule.monthly;
   return PaySchedule.irregular;
+}
+
+/// Twice-a-month paydays split into their two windows of days of the month,
+/// e.g. ([1, 3, 8], [15, 20, 23]); null if the days don't fall into two
+/// windows of at most 10 days each.
+(List<int>, List<int>)? _payWindows(List<DateTime> dates) {
+  final sorted = [for (final d in dates.take(12)) d.day]..sort();
+  if (sorted.length < 2) return null;
+  var cut = 0, gap = -1;
+  for (var i = 0; i < sorted.length - 1; i++) {
+    if (sorted[i + 1] - sorted[i] > gap) {
+      gap = sorted[i + 1] - sorted[i];
+      cut = i + 1;
+    }
+  }
+  if (gap < 5) return null;
+  final early = sorted.sublist(0, cut), late = sorted.sublist(cut);
+  if (early.last - early.first > 10 || late.last - late.first > 10) return null;
+  return (early, late);
+}
+
+/// The earliest day the payment on [next] has come in its window, if that's
+/// earlier (not before [today]); null when it comes on one day.
+DateTime? payWindowStart(PaySchedule schedule, List<DateTime> dates, DateTime next, DateTime today) {
+  if (schedule != PaySchedule.semimonthly && schedule != PaySchedule.monthly) return null;
+  final List<int> window;
+  if (schedule == PaySchedule.monthly) {
+    window = [for (final d in dates.take(6)) d.day];
+  } else {
+    final w = _payWindows(dates.take(6).toList());
+    if (w == null) return null;
+    window = next.day > w.$1.last ? w.$2 : w.$1;
+  }
+  if (window.isEmpty) return null;
+  final first = window.reduce((a, b) => a < b ? a : b);
+  if (first >= next.day) return null;
+  final from = DateTime(next.year, next.month, first);
+  if (!from.isAfter(today)) return today.isBefore(next) ? today : null;
+  return from;
 }
 
 /// The next expected payment after [today] (or today, if one is due and
@@ -224,32 +285,13 @@ DateTime? nextPayDate(PaySchedule schedule, List<DateTime> dates, DateTime today
         d = DateTime(d.year, d.month, d.day + schedule.days);
       }
       return d;
-    case PaySchedule.monthly:
     case PaySchedule.semimonthly:
+      return _nextTwiceMonthly(dates, today);
+    case PaySchedule.monthly:
       final recent = dates.take(6).map((d) => d.day).toList();
-      final List<int> days;
-      if (schedule == PaySchedule.monthly) {
-        days = [_median(recent)];
-      } else {
-        // Two paydays a month (the 1st and 15th, the 15th and 30th, ...):
-        // split the days where they're furthest apart.
-        final sorted = [...recent]..sort();
-        var cut = 0, gap = -1;
-        for (var i = 0; i < sorted.length - 1; i++) {
-          if (sorted[i + 1] - sorted[i] > gap) {
-            gap = sorted[i + 1] - sorted[i];
-            cut = i + 1;
-          }
-        }
-        if (gap < 5) {
-          final d = _median(sorted);
-          days = d <= 15 ? [d, d + 15] : [d - 15, d];
-        } else {
-          days = [_median(sorted.sublist(0, cut)), _median(sorted.sublist(cut))];
-        }
-      }
+      final days = [_median(recent)];
       // Paid a few days early (weekends) still counts as that payday.
-      final after = DateTime(last.year, last.month, last.day + (schedule == PaySchedule.monthly ? 10 : 5));
+      final after = DateTime(last.year, last.month, last.day + 10);
       final from = after.isAfter(today) ? after : today;
       for (var m = 0; m < 3; m++) {
         for (final day in days) {
@@ -261,6 +303,42 @@ DateTime? nextPayDate(PaySchedule schedule, List<DateTime> dates, DateTime today
       }
       return null;
   }
+}
+
+/// Twice a month: the latest day each window's paycheck has come, after the
+/// last one; the window the last one fell in isn't expected again that
+/// month. A payday up to 3 days late is expected today.
+DateTime? _nextTwiceMonthly(List<DateTime> dates, DateTime today) {
+  final last = dates.first;
+  final w = _payWindows(dates.take(6).toList());
+  final List<int> days;
+  final int lastWindow;
+  if (w == null) {
+    final d = last.day;
+    days = d <= 15 ? [d, d + 15] : [d - 15, d];
+    lastWindow = d <= 15 ? 0 : 1;
+  } else {
+    days = [w.$1.last, w.$2.last];
+    lastWindow = last.day > w.$1.last ? 1 : 0;
+  }
+  DateTime on(int year, int month, int day) {
+    final dim = DateTime(year, month + 1, 0).day;
+    return DateTime(year, month, day >= 28 || day > dim ? dim : day);
+  }
+
+  for (var m = 0; m < 4; m++) {
+    for (final (i, day) in days.indexed) {
+      if (m == 0 && i <= lastWindow) continue;
+      final d = on(last.year, last.month + m, day);
+      if (!d.isAfter(last)) continue;
+      if (d.isBefore(today)) {
+        if (today.difference(d).inDays <= 3) return today;
+        continue;
+      }
+      return d;
+    }
+  }
+  return null;
 }
 
 int _median(List<int> values) {

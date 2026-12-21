@@ -428,7 +428,7 @@ class _IncomeCard extends StatelessWidget {
         ),
         subtitle: Text(
           next != null
-              ? 'Next: ${next.name}, ${nextPayLabel(next.nextPay!, today)} (about ${formatCents(next.typicalCents, showCents: false)})'
+              ? 'Next: ${next.name}, ${paydayLabel(next, today)} (about ${formatCents(next.typicalCents, showCents: false)})'
               : plan.sources.isEmpty
               ? 'No income found yet'
               : 'Sources and pay schedule',
@@ -447,6 +447,15 @@ String nextPayLabel(DateTime d, DateTime today) {
   if (days == 0) return 'today';
   if (days == 1) return 'tomorrow';
   return DateFormat('EEE, MMM d').format(d);
+}
+
+/// When [s] pays next: "Fri, Jan 2", or "Jan 2–6" when it comes anywhere in
+/// a window of days.
+String paydayLabel(IncomeSource s, DateTime today) {
+  final to = s.nextPay!, from = s.nextPayFrom;
+  if (from == null) return nextPayLabel(to, today);
+  final a = DateFormat('MMM d').format(from);
+  return from.month == to.month ? '$a–${to.day}' : '$a–${DateFormat('MMM d').format(to)}';
 }
 
 /// One category, month by month, with its transactions.

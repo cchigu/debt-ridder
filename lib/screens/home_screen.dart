@@ -512,7 +512,7 @@ class _ThisMonth extends StatelessWidget {
               if (next != null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'Next paycheck ${nextPayLabel(next.nextPay!, today)}: about '
+                  'Next paycheck ${paydayLabel(next, today)}: about '
                   '${formatCents(next.typicalCents, showCents: false)}',
                   style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
                 ),

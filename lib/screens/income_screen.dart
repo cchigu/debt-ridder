@@ -64,7 +64,7 @@ class IncomeScreen extends StatelessWidget {
                   if (next != null) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'Next paycheck: ${nextPayLabel(next.nextPay!, now)}, about '
+                      'Next paycheck: ${paydayLabel(next, now)}, about '
                       '${formatCents(next.typicalCents, showCents: false)} from ${next.name}',
                     ),
                   ],
@@ -172,7 +172,7 @@ class _SourceTile extends StatelessWidget {
     } else if (s.monthlyCents == 0) {
       status = 'One-off · last ${DateFormat.MMMd().format(s.lastPaid)}';
     } else {
-      status = [s.schedule.label, if (s.nextPay != null) 'next ${nextPayLabel(s.nextPay!, today)}'].join(' · ');
+      status = [s.schedule.label, if (s.nextPay != null) 'next ${paydayLabel(s, today)}'].join(' · ');
     }
     return Card(
       child: ListTile(
@@ -313,7 +313,11 @@ class _SourceEditorState extends State<_SourceEditor> {
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
                   children: [
-                    Expanded(child: Text(DateFormat.yMMMEd().format(p.date))),
+                    Expanded(
+                      child: Text(
+                        '${DateFormat.yMMMEd().format(p.date)}${p.extra ? ' · extra (bonus or refund)' : ''}',
+                      ),
+                    ),
                     Money(p.cents, color: theme.colorScheme.positive),
                   ],
                 ),
