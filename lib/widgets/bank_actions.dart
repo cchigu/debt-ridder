@@ -40,14 +40,41 @@ Future<void> _runLink(BuildContext context, Connection? existing, {required bool
   if (!context.mounted) return;
 
   if (existing == null) {
+    final linked = [
+      for (final c in AppScope.of(context).connections ?? const <Connection>[])
+        if ((c.environment ?? 'sandbox') == session.environment) c.institutionName,
+    ];
     final go = await showDialog<bool>(
       context: context,
-      builder: (_) => _BeforeLinkDialog(session: session),
+      builder: (_) => _BeforeLinkDialog(session: session, linked: linked),
     );
     if (go != true) return;
   }
 
-  final outcome = await session.open();
+  var outcome = await session.open();
+  if (outcome case final LinkDuplicate dup when context.mounted) {
+    final anyway = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text('${dup.institutionName} is already linked'),
+        content: Text(
+          'Nothing was saved and no slot was used. Every account you have at this bank already comes in through '
+          'the first link; to add a new account there, open it in Accounts and choose "Add new accounts".\n\n'
+          'Only link it again if this is a different login (another username), for example a joint or '
+          'business login. That uses 1 of your ${plaidLoginLimit - session.loginsUsed} remaining slots.',
+        ),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(d, false), child: const Text('Don\'t link')),
+          TextButton(
+            key: const Key('linkAnyway'),
+            onPressed: () => Navigator.pop(d, true),
+            child: const Text('It\'s a different login'),
+          ),
+        ],
+      ),
+    );
+    outcome = anyway == true ? await dup.linkAnyway() : const LinkCancelled();
+  }
   final text = switch (outcome) {
     LinkLinked(:final institutionName) =>
       existing == null
@@ -55,14 +82,18 @@ Future<void> _runLink(BuildContext context, Connection? existing, {required bool
           : '$institutionName is fixed.',
     LinkCancelled() => null,
     LinkFailed(:final message) => 'Plaid: $message',
+    LinkDuplicate(:final institutionName) => '$institutionName is already linked.',
   };
   if (text != null) messenger.showSnackBar(SnackBar(content: Text(text)));
 }
 
 class _BeforeLinkDialog extends StatelessWidget {
-  const _BeforeLinkDialog({required this.session});
+  const _BeforeLinkDialog({required this.session, this.linked = const []});
 
   final LinkSession session;
+
+  /// Banks already linked in this environment.
+  final List<String> linked;
 
   @override
   Widget build(BuildContext context) {
@@ -90,6 +121,10 @@ class _BeforeLinkDialog extends StatelessWidget {
               'You\'ve linked ${session.loginsUsed} of $plaidLoginLimit bank logins. '
               'Unlinking one later does not free it up, so link each bank only once.',
             ),
+            if (linked.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text('Already linked: ${linked.join(', ')}.', key: const Key('alreadyLinked')),
+            ],
             const SizedBox(height: 12),
             const Text(
               'One login covers every card and account you have at that bank. '

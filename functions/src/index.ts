@@ -10,6 +10,7 @@ import { describePlaidError, plaid, plaidErrorCode, plaidSecrets, PLAID_ENV } fr
 import { db, deleteItemData, secretItemRef, statusForError, syncItem, userItemRef } from "./sync";
 import { notify } from "./budgets";
 import { verifyPlaidWebhook } from "./webhookVerify";
+import { duplicateOf, inEnvironment, keepBill, TEST_DATA_COLLECTIONS, type StoredItem } from "./cleanup";
 
 initializeApp();
 setGlobalOptions({ region: "us-central1", maxInstances: 3, memory: "512MiB" });
@@ -86,12 +87,36 @@ export const createLinkToken = onCall(callOpts, async (req) => {
   }
 });
 
+async function storedItems(uid: string): Promise<{ id: string; data: StoredItem }[]> {
+  const snap = await db().collection("users").doc(uid).collection("items").get();
+  return snap.docs.map((d) => ({ id: d.id, data: d.data() as StoredItem }));
+}
+
 /** After Link succeeds: trade its one-time token for a permanent one, kept
- * only on the server, then pull in the accounts. */
+ * only on the server, then pull in the accounts. A bank that's already
+ * linked is refused before the trade (which is what uses a slot), unless
+ * allowDuplicate says it's a different login. */
 export const exchangePublicToken = onCall(callOpts, async (req) => {
   const uid = requireUid(req);
-  const { publicToken } = (req.data ?? {}) as { publicToken?: string };
+  const { publicToken, institutionId, allowDuplicate } = (req.data ?? {}) as {
+    publicToken?: string;
+    institutionId?: string;
+    allowDuplicate?: boolean;
+  };
   if (!publicToken) throw new HttpsError("invalid-argument", "Missing publicToken.");
+  if (!allowDuplicate) {
+    const dup = duplicateOf(
+      (await storedItems(uid)).map((i) => i.data),
+      institutionId,
+      PLAID_ENV.value(),
+    );
+    if (dup) {
+      throw new HttpsError("already-exists", `${dup.institutionName ?? "That bank"} is already linked.`, {
+        duplicate: true,
+        institutionName: dup.institutionName ?? null,
+      });
+    }
+  }
   try {
     const client = plaid();
     const { access_token, item_id } = await client.item.exchangePublicToken({ public_token: publicToken });
@@ -126,9 +151,11 @@ export const exchangePublicToken = onCall(callOpts, async (req) => {
 export const refreshItems = onCall(callOpts, async (req) => {
   const uid = requireUid(req);
   const { itemId } = (req.data ?? {}) as { itemId?: string };
+  // Only connections made in the current environment: Sandbox ones can't be
+  // read with Production keys.
   const ids = itemId
     ? [(await ownItem(uid, itemId)) && itemId]
-    : (await db().collection("plaidItems").where("uid", "==", uid).get()).docs.map((d) => d.id);
+    : (await storedItems(uid)).filter((i) => inEnvironment(i.data, PLAID_ENV.value())).map((i) => i.id);
   const results = await Promise.allSettled(ids.map((id) => syncItem(id)));
   const failed = results.filter((r) => r.status === "rejected").length;
   return { items: ids.length, failed };
@@ -150,6 +177,41 @@ export const removeItem = onCall(callOpts, async (req) => {
   await secretItemRef(itemId!).delete();
   await userItemRef(uid, itemId!).delete();
   return { removed: true };
+});
+
+/** Before going live: removes every Sandbox (test) connection with its
+ * accounts and transactions, and the data built from them (see
+ * TEST_DATA_COLLECTIONS). Settings, categories, rules, budgets, credit scores
+ * and things typed in by hand stay. */
+export const clearTestData = onCall(callOpts, async (req) => {
+  const uid = requireUid(req);
+  const user = db().collection("users").doc(uid);
+  const test = (await storedItems(uid)).filter((i) => inEnvironment(i.data, "sandbox"));
+  for (const { id } of test) {
+    const secret = (await secretItemRef(id).get()).data();
+    if (secret?.accessToken && PLAID_ENV.value() === "sandbox") {
+      try {
+        await plaid().item.remove({ access_token: secret.accessToken });
+      } catch (e) {
+        logger.warn("test item remove failed", { itemId: id, error: describePlaidError(e) });
+      }
+    }
+    await deleteItemData(uid, id);
+    await secretItemRef(id).delete();
+    await userItemRef(uid, id).delete();
+  }
+  let docs = 0;
+  for (const name of [...TEST_DATA_COLLECTIONS, "bills"]) {
+    const snap = await user.collection(name).get();
+    const gone = snap.docs.filter((d) => name !== "bills" || !keepBill(d.id));
+    for (let i = 0; i < gone.length; i += 450) {
+      const batch = db().batch();
+      gone.slice(i, i + 450).forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+    }
+    docs += gone.length;
+  }
+  return { connections: test.length, docs };
 });
 
 const TRANSACTION_UPDATE_CODES = new Set([

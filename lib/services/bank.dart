@@ -16,6 +16,10 @@ abstract class BankService {
 
   /// Disconnects a bank and deletes its accounts and activity here.
   Future<void> remove(String itemId);
+
+  /// Removes every test (Sandbox) bank and the data built from it. Returns
+  /// how many test banks went.
+  Future<int> clearTestData();
 }
 
 /// What happened in Plaid Link.
@@ -35,6 +39,14 @@ class LinkCancelled extends LinkOutcome {
 class LinkFailed extends LinkOutcome {
   const LinkFailed(this.message);
   final String message;
+}
+
+/// The bank is already linked, so nothing was saved and no slot was used.
+/// [linkAnyway] uses a slot for it (a different login at the same bank).
+class LinkDuplicate extends LinkOutcome {
+  const LinkDuplicate(this.institutionName, this.linkAnyway);
+  final String institutionName;
+  final Future<LinkOutcome> Function() linkAnyway;
 }
 
 abstract class LinkSession {
@@ -77,6 +89,9 @@ class PlaidBankService implements BankService {
 
   @override
   Future<void> remove(String itemId) => _call('removeItem', {'itemId': itemId});
+
+  @override
+  Future<int> clearTestData() async => ((await _call('clearTestData'))['connections'] as num?)?.toInt() ?? 0;
 }
 
 class _PlaidLinkSession implements LinkSession {
@@ -121,10 +136,9 @@ class _PlaidLinkSession implements LinkSession {
       if (itemId != null) {
         // Update mode reuses the same connection: just pull fresh data.
         await _service.refresh(itemId: itemId);
-      } else {
-        await _service._call('exchangePublicToken', {'publicToken': success.publicToken});
+        return LinkLinked(name);
       }
-      return LinkLinked(name);
+      return await _exchange(success, name, allowDuplicate: false);
     } on FirebaseFunctionsException catch (e) {
       return LinkFailed(e.message ?? e.code);
     } catch (e) {
@@ -133,6 +147,26 @@ class _PlaidLinkSession implements LinkSession {
       for (final s in subs) {
         await s.cancel();
       }
+    }
+  }
+
+  /// Saves the new connection. The server refuses a bank that's already
+  /// linked (before it uses a slot) unless [allowDuplicate].
+  Future<LinkOutcome> _exchange(LinkSuccess success, String name, {required bool allowDuplicate}) async {
+    try {
+      await _service._call('exchangePublicToken', {
+        'publicToken': success.publicToken,
+        'institutionId': ?success.metadata.institution?.id,
+        'allowDuplicate': allowDuplicate,
+      });
+      return LinkLinked(name);
+    } on FirebaseFunctionsException catch (e) {
+      if (e.code == 'already-exists' && !allowDuplicate) {
+        return LinkDuplicate(name, () => _exchange(success, name, allowDuplicate: true));
+      }
+      return LinkFailed(e.message ?? e.code);
+    } catch (e) {
+      return LinkFailed('$e');
     }
   }
 }
