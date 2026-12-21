@@ -11,6 +11,7 @@ import '../logic/payoff.dart';
 import '../models/budget.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'consolidation_screen.dart';
 import 'spending_screen.dart';
 
 String monthYear(Month m) => DateFormat('MMM y').format(m.start);
@@ -31,7 +32,18 @@ class DebtPlanScreen extends StatelessWidget {
     final scheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Debt plan')),
+      appBar: AppBar(
+        title: const Text('Debt plan'),
+        actions: [
+          if (data.accounts != null && !data.debtPlan(now).isEmpty)
+            IconButton(
+              key: const Key('openConsolidation'),
+              tooltip: 'Balance transfer or consolidation',
+              icon: const Icon(Icons.compare_arrows),
+              onPressed: () => openConsolidationScreen(context, now),
+            ),
+        ],
+      ),
       body: data.accounts == null
           ? const Center(child: CircularProgressIndicator())
           : () {

@@ -5,6 +5,7 @@ import '../models/account.dart';
 import '../models/bill.dart';
 import '../models/budget.dart';
 import '../models/category.dart';
+import '../models/credit_score.dart';
 import '../models/connection.dart';
 import '../models/income_override.dart';
 import '../models/net_worth.dart';
@@ -63,6 +64,11 @@ abstract class FinanceRepository {
   Stream<Map<String, NetWorthSnapshot>> watchNetWorth();
   Future<void> saveNetWorth(NetWorthSnapshot s);
 
+  /// Credit scores typed in, by month ("2026-12").
+  Stream<Map<String, CreditScore>> watchCreditScores();
+  Future<void> saveCreditScore(CreditScore s);
+  Future<void> deleteCreditScore(String id);
+
   /// Budgets, by category id.
   Stream<Map<String, Budget>> watchBudgets();
   Future<void> saveBudget(Budget budget);
@@ -116,8 +122,12 @@ class MemoryRepository implements FinanceRepository {
     List<Budget> budgets = const [],
     List<BillOverride> bills = const [],
     List<NetWorthSnapshot> netWorth = const [],
+    List<CreditScore> creditScores = const [],
     this.prefs = const UserPrefs(),
   }) {
+    for (final c in creditScores) {
+      _scores[c.id] = c;
+    }
     for (final n in netWorth) {
       _netWorth[n.id] = n;
     }
@@ -302,6 +312,28 @@ class MemoryRepository implements FinanceRepository {
   Future<void> saveNetWorth(NetWorthSnapshot s) async {
     _netWorth[s.id] = s;
     _netWorthCtl.add(netWorth);
+  }
+
+  final _scores = <String, CreditScore>{};
+  final _scoresCtl = StreamController<Map<String, CreditScore>>.broadcast();
+  Map<String, CreditScore> get creditScores => Map.of(_scores);
+
+  @override
+  Stream<Map<String, CreditScore>> watchCreditScores() async* {
+    yield creditScores;
+    yield* _scoresCtl.stream;
+  }
+
+  @override
+  Future<void> saveCreditScore(CreditScore s) async {
+    _scores[s.id] = s;
+    _scoresCtl.add(creditScores);
+  }
+
+  @override
+  Future<void> deleteCreditScore(String id) async {
+    _scores.remove(id);
+    _scoresCtl.add(creditScores);
   }
 
   Map<String, Budget> get budgets => Map.of(_budgets);

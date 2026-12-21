@@ -24,8 +24,9 @@ A personal finance app for Android (Samsung S23 Ultra) that pulls every card, lo
 - [x] **8. Cash-flow forecast & net worth** — 30–90 day projected checking balance with overdraft warning; assets minus debts over time.
 - [x] **9. Reports & monthly review** — spending trends, income-to-spending flow chart, debt-free countdown, CSV export.
 - [x] **10. Polish** — home-screen widget (safe-to-spend + next bill), fingerprint lock, app icon.
-
-**Later ideas:** monthly credit score entry, balance-transfer / consolidation calculator, AI "ask about my money" chat.
+- [x] **11. Credit score & consolidation** — monthly credit score entry with history next to credit used; balance-transfer and consolidation-loan calculator compared with the current plan (fees, promo end, interest, debt-free date).
+- [ ] **12. Ask about my money** — AI chat (Claude, through a Cloud Function so the API key stays on the server) that answers questions from a summary of accounts, spending, budgets, bills and the debt plan. Read-only; no advice beyond the math.
+- [ ] **13. Go live** — Plaid Production: link the real banks and cards once (10 lifetime slots), check balances, APRs, due dates and categories against the bank apps.
 
 ## Rules for this project
 

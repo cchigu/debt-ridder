@@ -520,3 +520,106 @@ class _SparkPainter extends CustomPainter {
   @override
   bool shouldRepaint(_SparkPainter old) => old.values != values || old.color != color;
 }
+
+/// Credit scores by month: a line with a dot per entry, over light bands
+/// for Fair (580), Good (670), Very good (740) and Exceptional (800).
+class ScoreChart extends StatelessWidget {
+  const ScoreChart({super.key, required this.points, this.height = 180});
+
+  /// Oldest first: (month start, score).
+  final List<(DateTime, int)> points;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Semantics(
+      label: 'Credit score chart, ${points.length} months.',
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: CustomPaint(
+          painter: _ScorePainter(
+            points: points,
+            line: scheme.primary,
+            grid: scheme.outlineVariant,
+            label: theme.textTheme.labelSmall!.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ScorePainter extends CustomPainter {
+  _ScorePainter({required this.points, required this.line, required this.grid, required this.label});
+
+  final List<(DateTime, int)> points;
+  final Color line, grid;
+  final TextStyle label;
+
+  static const _left = 32.0, _bottom = 18.0, _top = 8.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.isEmpty) return;
+    final scores = [for (final p in points) p.$2];
+    // A window of at least 100 points, snapped to tens.
+    var lo = (scores.reduce(math.min) - 20) ~/ 10 * 10;
+    var hi = ((scores.reduce(math.max) + 29) ~/ 10) * 10;
+    if (hi - lo < 100) {
+      final mid = (hi + lo) ~/ 2;
+      lo = mid - 50;
+      hi = mid + 50;
+    }
+    lo = math.max(300, lo);
+    hi = math.min(850, math.max(hi, lo + 100));
+    final w = size.width - _left, h = size.height - _bottom - _top;
+    final first = points.first.$1, months = points.length == 1 ? 1 : _months(first, points.last.$1);
+    double x(DateTime d) => _left + 8 + (w - 16) * (points.length == 1 ? 0.5 : _months(first, d) / months);
+    double y(num v) => _top + h * (hi - v) / (hi - lo);
+
+    final gridPaint = Paint()
+      ..color = grid
+      ..strokeWidth = 1;
+    for (final b in const [580, 670, 740, 800]) {
+      if (b <= lo || b >= hi) continue;
+      canvas.drawLine(Offset(_left, y(b)), Offset(size.width, y(b)), gridPaint);
+      _label('$b').paint(canvas, Offset(0, y(b) - 7));
+    }
+    _label('$hi').paint(canvas, Offset(0, _top - 2));
+    _label('$lo').paint(canvas, Offset(0, size.height - _bottom - 12));
+
+    final path = Path();
+    for (var i = 0; i < points.length; i++) {
+      final o = Offset(x(points[i].$1), y(points[i].$2));
+      i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..strokeJoin = StrokeJoin.round
+        ..color = line,
+    );
+    for (final p in points) {
+      canvas.drawCircle(Offset(x(p.$1), y(p.$2)), 3.5, Paint()..color = line);
+    }
+
+    final fmt = DateFormat('MMM yy');
+    for (final d in {first, points.last.$1}) {
+      final tp = _label(fmt.format(d));
+      final dx = (x(d) - tp.width / 2).clamp(_left, size.width - tp.width);
+      tp.paint(canvas, Offset(dx, size.height - _bottom + 4));
+    }
+  }
+
+  static int _months(DateTime a, DateTime b) => (b.year - a.year) * 12 + b.month - a.month;
+
+  TextPainter _label(String s) => _painter(s, label);
+
+  @override
+  bool shouldRepaint(_ScorePainter old) => old.points != points || old.line != line || old.label != label;
+}

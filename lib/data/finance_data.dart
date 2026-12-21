@@ -5,10 +5,12 @@ import 'package:flutter/foundation.dart' show ChangeNotifier;
 import '../models/account.dart';
 import '../models/bill.dart';
 import '../models/category.dart';
+import '../models/credit_score.dart';
 import '../logic/bills.dart';
 import '../logic/categorize.dart';
 import '../logic/debt_plan.dart';
 import '../logic/bill_calendar.dart';
+import '../logic/credit_score.dart';
 import '../logic/budget.dart';
 import '../logic/forecast.dart';
 import '../logic/income.dart';
@@ -84,6 +86,10 @@ class FinanceData extends ChangeNotifier {
         netWorthSnapshots = v;
         notifyListeners();
       }, onError: _failed),
+      repo.watchCreditScores().listen((v) {
+        creditScores = v;
+        notifyListeners();
+      }, onError: _failed),
       repo.watchIncomeOverrides().listen((v) {
         incomeOverrides = v;
         notifyListeners();
@@ -116,6 +122,10 @@ class FinanceData extends ChangeNotifier {
 
   /// Saved months of net worth, by "2026-12".
   Map<String, NetWorthSnapshot>? netWorthSnapshots;
+
+  /// Typed-in credit scores, by "2026-12".
+  Map<String, CreditScore>? creditScores;
+  ScoreHistory get scoreHistory => ScoreHistory((creditScores ?? const {}).values);
 
   /// Saves this month's net worth whenever it changes, so the history
   /// keeps real numbers. Off in tests.

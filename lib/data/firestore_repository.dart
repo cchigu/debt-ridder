@@ -6,6 +6,7 @@ import '../models/bill.dart';
 import '../models/net_worth.dart';
 import '../models/budget.dart';
 import '../models/category.dart';
+import '../models/credit_score.dart';
 import '../models/connection.dart';
 import '../models/income_override.dart';
 import '../models/rule.dart';
@@ -140,6 +141,18 @@ class FirestoreRepository implements FinanceRepository {
 
   @override
   Future<void> saveNetWorth(NetWorthSnapshot s) => _netWorth.doc(s.id).set(s.toMap());
+
+  CollectionReference<Map<String, dynamic>> get _scores => _user.collection('creditScores');
+
+  @override
+  Stream<Map<String, CreditScore>> watchCreditScores() =>
+      _scores.snapshots().map((s) => {for (final d in s.docs) d.id: ?CreditScore.fromMap(d.id, d.data())});
+
+  @override
+  Future<void> saveCreditScore(CreditScore s) => _scores.doc(s.id).set(s.toMap());
+
+  @override
+  Future<void> deleteCreditScore(String id) => _scores.doc(id).delete();
 
   CollectionReference<Map<String, dynamic>> get _budgets => _user.collection('budgets');
 

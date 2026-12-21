@@ -78,7 +78,7 @@ class Debt {
     final apr = a.apr ?? (a.isCard ? assumedCardApr : assumedLoanApr);
     final promo = a.promoActive(today);
     final monthlyInterest = (balance * apr / 1200).round();
-    final min = a.minPaymentCents ?? _estimatedMin(balance, monthlyInterest);
+    final min = a.minPaymentCents ?? estimatedMinCents(balance, monthlyInterest);
     return Debt(
       id: a.id,
       name: a.displayName,
@@ -115,8 +115,8 @@ class Debt {
   );
 }
 
-/// A typical card minimum: 1% of the balance plus interest, at least $25.
-int _estimatedMin(int balance, int interest) {
+/// A typical card minimum: 1% of the balance plus [interest], at least $25.
+int estimatedMinCents(int balance, int interest) {
   final m = (balance * 0.01).round() + interest;
   return m < 2500 ? 2500 : m;
 }

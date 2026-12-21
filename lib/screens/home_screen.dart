@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../data/finance_data.dart';
 import '../logic/bill_calendar.dart';
 import '../logic/budget.dart';
+import '../logic/credit_score.dart';
 import '../logic/money.dart';
 import '../logic/monthly.dart';
 import '../logic/review.dart';
@@ -16,6 +17,7 @@ import 'account_editor.dart';
 import 'income_screen.dart';
 import 'bills_screen.dart';
 import 'forecast_screen.dart';
+import 'credit_score_screen.dart';
 import 'net_worth_screen.dart';
 import 'reports_screen.dart';
 import 'spending_screen.dart';
@@ -190,6 +192,7 @@ class _Overview extends StatelessWidget {
             ),
           ),
         ],
+        if (data.creditScores != null) ...[const SizedBox(height: 12), _CreditScoreTile(data: data, today: today)],
         const SizedBox(height: 12),
         Card(
           child: ListTile(
@@ -295,6 +298,44 @@ class _SafeToSpendCard extends StatelessWidget {
 }
 
 /// Early in the month: how last month went, and a way into its review.
+/// The latest credit score, or a nudge to add this month's.
+class _CreditScoreTile extends StatelessWidget {
+  const _CreditScoreTile({required this.data, required this.today});
+
+  final FinanceData data;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final h = data.scoreHistory;
+    final latest = h.latest;
+    final due = h.dueFor(today);
+    final change = h.change;
+    return Card(
+      key: const Key('homeCreditScore'),
+      color: due ? scheme.secondaryContainer : null,
+      child: ListTile(
+        leading: const Icon(Icons.speed),
+        title: Text(latest == null ? 'Track your credit score' : 'Credit score'),
+        subtitle: Text(
+          due
+              ? 'Add ${DateFormat('MMMM').format(today)}\'s score'
+              : [
+                  ScoreBand.of(latest!.score).label,
+                  if (change != null) '${change >= 0 ? '+' : '−'}${change.abs()} since last',
+                ].join(' · '),
+        ),
+        trailing: latest == null
+            ? const Icon(Icons.chevron_right)
+            : Text('${latest.score}', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+        onTap: () => openCreditScoreScreen(context),
+      ),
+    );
+  }
+}
+
 class _ReviewCard extends StatelessWidget {
   const _ReviewCard({required this.data, required this.today});
 
