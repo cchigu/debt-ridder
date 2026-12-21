@@ -5,6 +5,8 @@ import '../data/finance_data.dart';
 import '../logic/bill_calendar.dart';
 import '../logic/budget.dart';
 import '../logic/money.dart';
+import '../logic/monthly.dart';
+import '../logic/review.dart';
 import '../logic/summary.dart';
 import '../models/account.dart';
 import '../models/budget.dart';
@@ -16,6 +18,7 @@ import 'income_screen.dart';
 import 'bills_screen.dart';
 import 'forecast_screen.dart';
 import 'net_worth_screen.dart';
+import 'reports_screen.dart';
 import 'spending_screen.dart';
 
 /// Where things stand: debt, cash, credit use and what's due next.
@@ -39,6 +42,13 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Debt Ridder'),
         actions: [
+          if (active?.isNotEmpty ?? false)
+            IconButton(
+              key: const Key('openReports'),
+              tooltip: 'Reports',
+              icon: const Icon(Icons.insights_outlined),
+              onPressed: () => openReportsScreen(context),
+            ),
           if (onOpenSettings != null)
             IconButton(tooltip: 'Settings', icon: const Icon(Icons.settings_outlined), onPressed: onOpenSettings),
         ],
@@ -93,6 +103,10 @@ class _Overview extends StatelessWidget {
           _SafeToSpendCard(data: data, today: today),
           const SizedBox(height: 12),
           _CashFlowCard(data: data, today: today),
+          const SizedBox(height: 12),
+        ],
+        if (today.day <= 10 && (data.transactions?.isNotEmpty ?? false)) ...[
+          _ReviewCard(data: data, today: today),
           const SizedBox(height: 12),
         ],
         if (data.billOverrides != null) ...[_BillsCard(data: data, today: today), const SizedBox(height: 12)],
@@ -292,6 +306,36 @@ class _SafeToSpendCard extends StatelessWidget {
   }
 }
 
+/// Early in the month: how last month went, and a way into its review.
+class _ReviewCard extends StatelessWidget {
+  const _ReviewCard({required this.data, required this.today});
+
+  final FinanceData data;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final last = Month.of(today).plus(-1);
+    final r = MonthlyReview.of(report: data.report(today), cz: data.categorizer, month: last);
+    if (r.isEmpty) return const SizedBox.shrink();
+    return Card(
+      key: const Key('homeReview'),
+      child: ListTile(
+        onTap: () => openReportsScreen(context, month: last),
+        leading: const Icon(Icons.insights_outlined),
+        title: Text('Your ${DateFormat('MMMM').format(last.start)} review'),
+        subtitle: Text(
+          'Spent ${formatCents(r.spentCents, showCents: false)} · '
+          '${r.leftCents >= 0 ? 'left over ${formatCents(r.leftCents, showCents: false)}' : 'over by ${formatCents(-r.leftCents, showCents: false)}'}',
+          style: TextStyle(color: r.leftCents >= 0 ? null : scheme.negative),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+      ),
+    );
+  }
+}
+
 /// Where checking is headed this month, and a warning if it may run short.
 class _CashFlowCard extends StatelessWidget {
   const _CashFlowCard({required this.data, required this.today});
@@ -445,7 +489,9 @@ class _PlanCard extends StatelessWidget {
             if (next != null)
               'Next: ${next.account.name} ${formatCents(next.leftCents, showCents: false)}'
                   '${(next.payBy ?? next.due) == null ? '' : ' by ${DateFormat('MMM d').format((next.payBy ?? next.due)!)}'}',
-            free == null ? 'Not on track to pay off yet' : 'Debt-free by ${DateFormat('MMMM y').format(free.start)}',
+            free == null
+                ? 'Not on track to pay off yet'
+                : 'Debt-free by ${DateFormat('MMMM y').format(free.start)} · ${monthsLeftText(Month.of(today).monthsUntil(free) + 1)}${Month.of(today).monthsUntil(free) > 0 ? ' to go' : ''}',
           ].join('\n'),
           style: TextStyle(color: free == null ? scheme.negative : null),
         ),

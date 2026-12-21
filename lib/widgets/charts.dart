@@ -5,6 +5,7 @@ import 'package:intl/intl.dart' show DateFormat;
 
 import '../logic/money.dart';
 import '../logic/net_worth.dart';
+import '../logic/review.dart';
 import '../theme.dart';
 
 /// Compact dollars for chart labels: $950, $1.2k, −$3k.
@@ -240,4 +241,282 @@ class _BarsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BarsPainter old) => old.points != points || old.positive != positive || old.label != label;
+}
+
+/// Where a month's money came from (left) and went (right), as bands whose
+/// thickness is the amount.
+class FlowChart extends StatelessWidget {
+  const FlowChart({super.key, required this.flow, this.height = 260});
+
+  final MoneyFlow flow;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    Color colorOf(FlowPart p, int i) => switch (p.kind) {
+      FlowPartKind.income => p.color != null ? Color(p.color!) : scheme.positive,
+      FlowPartKind.shortfall => scheme.caution,
+      FlowPartKind.debt => scheme.primary,
+      FlowPartKind.saved => scheme.positive,
+      FlowPartKind.spending => _palette[i % _palette.length],
+    };
+    return Semantics(
+      label:
+          'Money flow: ${[for (final p in flow.sources) '${p.label} ${formatCents(p.cents, showCents: false)}'].join(', ')} '
+          'went to ${[for (final p in flow.uses) '${p.label} ${formatCents(p.cents, showCents: false)}'].join(', ')}.',
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: CustomPaint(
+          painter: _FlowPainter(
+            flow: flow,
+            left: [for (final (i, p) in flow.sources.indexed) colorOf(p, i)],
+            right: [for (final (i, p) in flow.uses.indexed) colorOf(p, i)],
+            label: theme.textTheme.labelSmall!.copyWith(color: scheme.onSurface),
+            sub: theme.textTheme.labelSmall!.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+const _palette = [
+  Color(0xFF3949AB),
+  Color(0xFFD81B60),
+  Color(0xFF8E24AA),
+  Color(0xFFE53935),
+  Color(0xFF00897B),
+  Color(0xFFFB8C00),
+];
+
+class _FlowPainter extends CustomPainter {
+  _FlowPainter({required this.flow, required this.left, required this.right, required this.label, required this.sub});
+
+  final MoneyFlow flow;
+  final List<Color> left, right;
+  final TextStyle label, sub;
+
+  static const _bar = 10.0, _gap = 6.0, _labelW = 96.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final total = flow.totalCents;
+    if (total <= 0) return;
+    double scale(int n) => math.max(0.0, (size.height - _gap * (n - 1)) / total);
+    final s = math.min(scale(flow.sources.length), scale(flow.uses.length));
+    final lx = _labelW, rx = size.width - _labelW - _bar;
+
+    // Node rectangles, centred vertically.
+    List<Rect> nodes(List<FlowPart> parts, double x) {
+      final h = parts.fold(0.0, (a, p) => a + p.cents * s) + _gap * (parts.length - 1);
+      var y = (size.height - h) / 2;
+      final out = <Rect>[];
+      for (final p in parts) {
+        out.add(Rect.fromLTWH(x, y, _bar, math.max(1.0, p.cents * s)));
+        y += p.cents * s + _gap;
+      }
+      return out;
+    }
+
+    final ln = nodes(flow.sources, lx), rn = nodes(flow.uses, rx);
+    // Each source splits across the uses in proportion; bands stack in order.
+    final leftOff = [for (final r in ln) r.top];
+    final rightOff = [for (final r in rn) r.top];
+    for (var i = 0; i < flow.sources.length; i++) {
+      for (var j = 0; j < flow.uses.length; j++) {
+        final cents = flow.sources[i].cents * flow.uses[j].cents / total;
+        final h = cents * s;
+        if (h <= 0) continue;
+        final y0 = leftOff[i], y1 = rightOff[j];
+        leftOff[i] += h;
+        rightOff[j] += h;
+        final x0 = lx + _bar, x1 = rx, mid = (x0 + x1) / 2;
+        final path = Path()
+          ..moveTo(x0, y0)
+          ..cubicTo(mid, y0, mid, y1, x1, y1)
+          ..lineTo(x1, y1 + h)
+          ..cubicTo(mid, y1 + h, mid, y0 + h, x0, y0 + h)
+          ..close();
+        canvas.drawPath(path, Paint()..color = right[j].withValues(alpha: 0.28));
+      }
+    }
+    for (var i = 0; i < ln.length; i++) {
+      canvas.drawRect(ln[i], Paint()..color = left[i]);
+      _label(canvas, flow.sources[i], ln[i], alignRight: true, x: lx - 6);
+    }
+    for (var j = 0; j < rn.length; j++) {
+      canvas.drawRect(rn[j], Paint()..color = right[j]);
+      _label(canvas, flow.uses[j], rn[j], alignRight: false, x: rx + _bar + 6);
+    }
+  }
+
+  void _label(Canvas canvas, FlowPart p, Rect r, {required bool alignRight, required double x}) {
+    final a = TextPainter(
+      text: TextSpan(text: p.label, style: label),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+      ellipsis: '…',
+    )..layout(maxWidth: _labelW - 8);
+    final b = TextPainter(
+      text: TextSpan(text: formatCents(p.cents, showCents: false), style: sub),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final cy = r.center.dy - (a.height + b.height) / 2;
+    a.paint(canvas, Offset(alignRight ? x - a.width : x, cy));
+    b.paint(canvas, Offset(alignRight ? x - b.width : x, cy + a.height));
+  }
+
+  @override
+  bool shouldRepaint(_FlowPainter old) => old.flow != flow || old.label != label;
+}
+
+/// Income and spending side by side per month; the month in progress is
+/// paler.
+class IncomeSpendingBars extends StatelessWidget {
+  const IncomeSpendingBars({super.key, required this.months, required this.partialLast, this.height = 180});
+
+  final List<MonthTotals> months;
+  final bool partialLast;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Semantics(
+      label: 'Income and spending for ${months.length} months.',
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: CustomPaint(
+          painter: _PairBarsPainter(
+            months: months,
+            partialLast: partialLast,
+            income: scheme.positive,
+            spending: scheme.negative,
+            grid: scheme.outlineVariant,
+            label: theme.textTheme.labelSmall!.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PairBarsPainter extends CustomPainter {
+  _PairBarsPainter({
+    required this.months,
+    required this.partialLast,
+    required this.income,
+    required this.spending,
+    required this.grid,
+    required this.label,
+  });
+
+  final List<MonthTotals> months;
+  final bool partialLast;
+  final Color income, spending, grid;
+  final TextStyle label;
+
+  static const _left = 44.0, _bottom = 18.0, _top = 8.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (months.isEmpty) return;
+    var hi = 0;
+    for (final m in months) {
+      hi = math.max(hi, math.max(m.incomeCents, m.spentCents));
+    }
+    if (hi <= 0) hi = 100;
+    final h = size.height - _bottom - _top, w = size.width - _left;
+    double y(num v) => _top + h * (1 - v / hi);
+    canvas.drawLine(
+      Offset(_left, y(0)),
+      Offset(size.width, y(0)),
+      Paint()
+        ..color = grid
+        ..strokeWidth = 1,
+    );
+    _painter(shortDollars(hi), label).paint(canvas, const Offset(0, _top - 2));
+    final slot = w / months.length;
+    final bar = math.min(12.0, slot * 0.35);
+    final every = months.length <= 8 ? 1 : (months.length <= 14 ? 2 : 3);
+    final fmt = DateFormat('MMM');
+    for (var i = 0; i < months.length; i++) {
+      final m = months[i];
+      final cx = _left + slot * (i + 0.5);
+      final pale = partialLast && i == months.length - 1;
+      void draw(double x, int v, Color c) {
+        if (v <= 0) return;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTRB(x, y(v), x + bar, y(0)), const Radius.circular(2)),
+          Paint()..color = pale ? c.withValues(alpha: 0.4) : c,
+        );
+      }
+
+      draw(cx - bar - 1, m.incomeCents, income);
+      draw(cx + 1, m.spentCents, spending);
+      if ((months.length - 1 - i) % every == 0) {
+        final tp = _painter(fmt.format(m.month.start), label);
+        tp.paint(canvas, Offset((cx - tp.width / 2).clamp(_left, size.width - tp.width), size.height - _bottom + 4));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PairBarsPainter old) => old.months != months || old.label != label;
+}
+
+TextPainter _painter(String s, TextStyle style) => TextPainter(
+  text: TextSpan(text: s, style: style),
+  textDirection: TextDirection.ltr,
+)..layout();
+
+/// A tiny line of values, oldest first.
+class Sparkline extends StatelessWidget {
+  const Sparkline(this.values, {super.key, this.width = 64, this.height = 24});
+
+  final List<int> values;
+  final double width, height;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: height,
+    child: CustomPaint(painter: _SparkPainter(values, Theme.of(context).colorScheme.primary)),
+  );
+}
+
+class _SparkPainter extends CustomPainter {
+  _SparkPainter(this.values, this.color);
+
+  final List<int> values;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.length < 2) return;
+    final hi = values.reduce(math.max), lo = math.min(0, values.reduce(math.min));
+    final range = hi - lo == 0 ? 1 : hi - lo;
+    final path = Path();
+    for (var i = 0; i < values.length; i++) {
+      final x = size.width * i / (values.length - 1);
+      final y = size.height - 2 - (size.height - 4) * (values[i] - lo) / range;
+      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SparkPainter old) => old.values != values || old.color != color;
 }
