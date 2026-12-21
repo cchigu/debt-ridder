@@ -7,6 +7,7 @@ import '../models/budget.dart';
 import '../models/category.dart';
 import '../models/connection.dart';
 import '../models/income_override.dart';
+import '../models/net_worth.dart';
 import '../models/rule.dart';
 import '../models/transaction.dart';
 import '../models/txn_edit.dart';
@@ -57,6 +58,10 @@ abstract class FinanceRepository {
   /// Saves a change, or deletes it when it changes nothing.
   Future<void> saveBill(BillOverride bill);
   Future<void> deleteBill(String key);
+
+  /// What was owned and owed each month, by month ("2026-12").
+  Stream<Map<String, NetWorthSnapshot>> watchNetWorth();
+  Future<void> saveNetWorth(NetWorthSnapshot s);
 
   /// Budgets, by category id.
   Stream<Map<String, Budget>> watchBudgets();
@@ -110,8 +115,12 @@ class MemoryRepository implements FinanceRepository {
     List<IncomeOverride> incomeOverrides = const [],
     List<Budget> budgets = const [],
     List<BillOverride> bills = const [],
+    List<NetWorthSnapshot> netWorth = const [],
     this.prefs = const UserPrefs(),
   }) {
+    for (final n in netWorth) {
+      _netWorth[n.id] = n;
+    }
     for (final b in bills) {
       _bills[b.key] = b;
     }
@@ -277,6 +286,22 @@ class MemoryRepository implements FinanceRepository {
   Future<void> deleteBill(String key) async {
     _bills.remove(key);
     _billsCtl.add(bills);
+  }
+
+  final _netWorth = <String, NetWorthSnapshot>{};
+  final _netWorthCtl = StreamController<Map<String, NetWorthSnapshot>>.broadcast();
+  Map<String, NetWorthSnapshot> get netWorth => Map.of(_netWorth);
+
+  @override
+  Stream<Map<String, NetWorthSnapshot>> watchNetWorth() async* {
+    yield netWorth;
+    yield* _netWorthCtl.stream;
+  }
+
+  @override
+  Future<void> saveNetWorth(NetWorthSnapshot s) async {
+    _netWorth[s.id] = s;
+    _netWorthCtl.add(netWorth);
   }
 
   Map<String, Budget> get budgets => Map.of(_budgets);

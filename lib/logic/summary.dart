@@ -4,6 +4,7 @@ import '../models/account.dart';
 class Summary {
   Summary._({
     required this.cashCents,
+    required this.assetCents,
     required this.cardDebtCents,
     required this.loanDebtCents,
     required this.cardLimitCents,
@@ -13,7 +14,7 @@ class Summary {
   });
 
   factory Summary.of(Iterable<Account> accounts, DateTime today) {
-    var cash = 0, cards = 0, loans = 0, limits = 0, minimums = 0;
+    var cash = 0, assets = 0, cards = 0, loans = 0, limits = 0, minimums = 0;
     var limitedCardBalances = 0;
     final upcoming = <DueItem>[];
     for (final a in accounts) {
@@ -21,6 +22,8 @@ class Summary {
       switch (a.kind) {
         case AccountKind.cash:
           cash += a.balanceCents;
+        case AccountKind.asset:
+          assets += a.balanceCents;
         case AccountKind.card:
           cards += a.balanceCents;
           final limit = a.creditLimitCents;
@@ -42,6 +45,7 @@ class Summary {
     upcoming.sort((x, y) => x.date.compareTo(y.date));
     return Summary._(
       cashCents: cash,
+      assetCents: assets,
       cardDebtCents: cards,
       loanDebtCents: loans,
       cardLimitCents: limits,
@@ -52,6 +56,9 @@ class Summary {
   }
 
   final int cashCents;
+
+  /// Investments and property.
+  final int assetCents;
   final int cardDebtCents;
   final int loanDebtCents;
 
@@ -69,8 +76,8 @@ class Summary {
 
   int get debtCents => cardDebtCents + loanDebtCents;
 
-  /// Cash minus all debt.
-  int get netCents => cashCents - debtCents;
+  /// Cash and assets minus all debt.
+  int get netCents => cashCents + assetCents - debtCents;
 
   /// Overall card balance as a share of overall limit, counting only cards
   /// with a limit. Null when no card has one.

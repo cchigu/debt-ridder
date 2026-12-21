@@ -14,6 +14,8 @@ import '../widgets/common.dart';
 import 'account_editor.dart';
 import 'income_screen.dart';
 import 'bills_screen.dart';
+import 'forecast_screen.dart';
+import 'net_worth_screen.dart';
 import 'spending_screen.dart';
 
 /// Where things stand: debt, cash, credit use and what's due next.
@@ -90,6 +92,8 @@ class _Overview extends StatelessWidget {
         if ((data.accounts ?? const []).any((a) => !a.archived && a.type == AccountType.checking)) ...[
           _SafeToSpendCard(data: data, today: today),
           const SizedBox(height: 12),
+          _CashFlowCard(data: data, today: today),
+          const SizedBox(height: 12),
         ],
         if (data.billOverrides != null) ...[_BillsCard(data: data, today: today), const SizedBox(height: 12)],
         Card(
@@ -130,9 +134,11 @@ class _Overview extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: _Stat(
-                label: 'Cash minus debt',
+                key: const Key('homeNetWorth'),
+                label: 'Net worth',
                 cents: s.netCents,
                 color: s.netCents >= 0 ? scheme.positive : scheme.negative,
+                onTap: () => openNetWorthScreen(context),
               ),
             ),
           ],
@@ -281,6 +287,43 @@ class _SafeToSpendCard extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Where checking is headed this month, and a warning if it may run short.
+class _CashFlowCard extends StatelessWidget {
+  const _CashFlowCard({required this.data, required this.today});
+
+  final FinanceData data;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final f = data.forecast(today);
+    final short = f.firstShort;
+    final low = f.lowest;
+    final fg = short != null ? scheme.onErrorContainer : null;
+    return Card(
+      key: const Key('homeCashFlow'),
+      color: short != null ? scheme.errorContainer : null,
+      child: ListTile(
+        onTap: () => openForecastScreen(context),
+        leading: Icon(short != null ? Icons.warning_amber_rounded : Icons.show_chart, color: fg),
+        title: Text(
+          short != null
+              ? 'Checking may go below \$0 on ${DateFormat('EEE, MMM d').format(short)}'
+              : 'Checking in 30 days: ${formatCents(f.endCents, showCents: false)}',
+          style: TextStyle(color: fg, fontWeight: short != null ? FontWeight.w600 : null),
+        ),
+        subtitle: Text(
+          'Lowest ${formatCents(low.cents, showCents: false)} on ${DateFormat('MMM d').format(low.date)}',
+          style: TextStyle(color: fg),
+        ),
+        trailing: Icon(Icons.chevron_right, color: fg),
       ),
     );
   }
@@ -483,34 +526,49 @@ class _ThisMonth extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.cents, required this.color});
+  const _Stat({super.key, required this.label, required this.cents, required this.color, this.onTap});
 
   final String label;
   final int cents;
   final Color color;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Money(
-                cents,
-                showCents: false,
-                color: color,
-                style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                  if (onTap != null) Icon(Icons.chevron_right, size: 18, color: theme.colorScheme.onSurfaceVariant),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Money(
+                  cents,
+                  showCents: false,
+                  color: color,
+                  style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

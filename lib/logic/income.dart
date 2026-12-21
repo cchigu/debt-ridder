@@ -231,9 +231,22 @@ DateTime? nextPayDate(PaySchedule schedule, List<DateTime> dates, DateTime today
       if (schedule == PaySchedule.monthly) {
         days = [_median(recent)];
       } else {
-        final early = recent.where((d) => d <= 15).toList();
-        final late = recent.where((d) => d > 15).toList();
-        days = [if (early.isNotEmpty) _median(early) else 1, if (late.isNotEmpty) _median(late) else 15 + 1];
+        // Two paydays a month (the 1st and 15th, the 15th and 30th, ...):
+        // split the days where they're furthest apart.
+        final sorted = [...recent]..sort();
+        var cut = 0, gap = -1;
+        for (var i = 0; i < sorted.length - 1; i++) {
+          if (sorted[i + 1] - sorted[i] > gap) {
+            gap = sorted[i + 1] - sorted[i];
+            cut = i + 1;
+          }
+        }
+        if (gap < 5) {
+          final d = _median(sorted);
+          days = d <= 15 ? [d, d + 15] : [d - 15, d];
+        } else {
+          days = [_median(sorted.sublist(0, cut)), _median(sorted.sublist(cut))];
+        }
       }
       // Paid a few days early (weekends) still counts as that payday.
       final after = DateTime(last.year, last.month, last.day + (schedule == PaySchedule.monthly ? 10 : 5));

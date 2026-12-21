@@ -8,7 +8,9 @@ import '../models/category.dart';
 import '../logic/bills.dart';
 import '../logic/categorize.dart';
 import '../logic/debt_plan.dart';
+import '../logic/forecast.dart';
 import '../logic/income.dart';
+import '../logic/net_worth.dart';
 import '../logic/monthly.dart';
 import '../models/budget.dart';
 import '../models/connection.dart';
@@ -16,6 +18,7 @@ import '../services/notifications.dart';
 import '../services/reminders.dart';
 import '../logic/reminders.dart';
 import '../models/income_override.dart';
+import '../models/net_worth.dart';
 import '../models/rule.dart';
 import '../models/transaction.dart';
 import '../models/txn_edit.dart';
@@ -25,9 +28,16 @@ import 'repository.dart';
 /// The signed-in person's latest accounts and categories, watched once and
 /// shared by every screen.
 class FinanceData extends ChangeNotifier {
-  FinanceData(this.repo, {this.bank, this.notifications, this.reminders, DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now {
+  FinanceData(
+    this.repo, {
+    this.bank,
+    this.notifications,
+    this.reminders,
+    this.recordNetWorth = false,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now {
     addListener(_scheduleReminders);
+    addListener(_saveNetWorth);
     _subs = [
       repo.watchAccounts().listen((v) {
         accounts = v;
@@ -64,6 +74,10 @@ class FinanceData extends ChangeNotifier {
         billOverrides = v;
         notifyListeners();
       }, onError: _failed),
+      repo.watchNetWorth().listen((v) {
+        netWorthSnapshots = v;
+        notifyListeners();
+      }, onError: _failed),
       repo.watchIncomeOverrides().listen((v) {
         incomeOverrides = v;
         notifyListeners();
@@ -94,6 +108,13 @@ class FinanceData extends ChangeNotifier {
   Map<String, IncomeOverride>? incomeOverrides;
   Map<String, BillOverride>? billOverrides;
 
+  /// Saved months of net worth, by "2026-12".
+  Map<String, NetWorthSnapshot>? netWorthSnapshots;
+
+  /// Saves this month's net worth whenever it changes, so the history
+  /// keeps real numbers. Off in tests.
+  final bool recordNetWorth;
+
   /// By category id.
   Map<String, Budget>? budgets;
   UserPrefs prefs = const UserPrefs();
@@ -108,7 +129,26 @@ class FinanceData extends ChangeNotifier {
   String? _reminderSignature;
 
   /// Everything is loaded that reminders depend on.
-  bool get _loaded => accounts != null && transactions != null && categories != null && billOverrides != null;
+  bool get _loaded =>
+      accounts != null &&
+      transactions != null &&
+      categories != null &&
+      billOverrides != null &&
+      incomeOverrides != null &&
+      edits != null &&
+      rules != null;
+
+  NetWorthSnapshot? _savingNetWorth;
+
+  void _saveNetWorth() {
+    final list = accounts, saved = netWorthSnapshots;
+    if (!recordNetWorth || list == null || saved == null || list.every((a) => a.archived)) return;
+    final now = currentNetWorth(list, _clock());
+    final old = saved[now.id];
+    if ((old != null && old.sameAs(now)) || (_savingNetWorth?.sameAs(now) ?? false)) return;
+    _savingNetWorth = now;
+    unawaited(repo.saveNetWorth(now).catchError((Object _) {}));
+  }
 
   /// Reschedules reminders a moment after data stops changing.
   void _scheduleReminders() {
@@ -117,9 +157,11 @@ class FinanceData extends ChangeNotifier {
     _reminderTimer?.cancel();
     _reminderTimer = Timer(const Duration(seconds: 2), () {
       final now = _clock();
-      final list = prefs.billReminders
-          ? buildReminders(bills: bills(now), debts: debtPlan(now), now: now, daysBefore: prefs.reminderDays)
-          : const <Reminder>[];
+      final list = [
+        if (prefs.billReminders)
+          ...buildReminders(bills: bills(now), debts: debtPlan(now), now: now, daysBefore: prefs.reminderDays),
+        if (prefs.overdraftAlerts) ?overdraftReminder(forecast(now), now),
+      ];
       final sig = list.map((x) => x.signature).join('\n');
       if (sig == _reminderSignature) return;
       _reminderSignature = sig;
@@ -132,6 +174,14 @@ class FinanceData extends ChangeNotifier {
   Future<bool> setBillReminders(bool on) async {
     if (on && reminders != null && !await reminders!.enable()) return false;
     await repo.savePrefs(prefs.copyWith(billReminders: on));
+    return true;
+  }
+
+  /// Turns the overdraft heads-up on (asking the phone's permission) or
+  /// off. False if the person said no to notifications.
+  Future<bool> setOverdraftAlerts(bool on) async {
+    if (on && reminders != null && !await reminders!.enable()) return false;
+    await repo.savePrefs(prefs.copyWith(overdraftAlerts: on));
     return true;
   }
 
@@ -181,6 +231,26 @@ class FinanceData extends ChangeNotifier {
   /// Bills and subscriptions as of [today].
   BillPlan bills(DateTime today) =>
       detectBills(categorizer, transactions ?? const [], today, overrides: billOverrides ?? const {});
+
+  /// Checking day by day for the next [days] days, as of [today].
+  CashForecast forecast(DateTime today, {int days = 30}) => forecastCash(
+    accounts: accounts ?? const [],
+    txns: transactions ?? const [],
+    cz: categorizer,
+    income: income(today),
+    bills: bills(today),
+    debts: debtPlan(today),
+    today: today,
+    days: days,
+  );
+
+  /// Net worth month by month, ending now.
+  NetWorthHistory netWorth(DateTime today) => netWorthHistory(
+    accounts: accounts ?? const [],
+    txns: transactions ?? const [],
+    snapshots: netWorthSnapshots ?? const {},
+    today: today,
+  );
 
   /// Income sources and the pay schedule as of [today].
   IncomePlan income(DateTime today) =>

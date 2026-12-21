@@ -103,7 +103,7 @@ class _AccountEditorState extends State<AccountEditor> {
 
   bool get _linked => widget.account?.isLinked ?? false;
 
-  bool get _isDebt => _type.kind != AccountKind.cash;
+  bool get _isDebt => _type.kind == AccountKind.card || _type.kind == AccountKind.loan;
   bool get _isCard => _type.kind == AccountKind.card;
 
   void _save() {
@@ -227,7 +227,15 @@ class _AccountEditorState extends State<AccountEditor> {
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(
                 labelText: 'Name',
-                hintText: _isCard ? 'e.g. Freedom Unlimited' : (_isDebt ? 'e.g. Car loan' : 'e.g. Checking'),
+                hintText: _isCard
+                    ? 'e.g. Freedom Unlimited'
+                    : (_isDebt
+                          ? 'e.g. Car loan'
+                          : _type == AccountType.investment
+                          ? 'e.g. 401(k)'
+                          : _type == AccountType.property
+                          ? 'e.g. Car value'
+                          : 'e.g. Checking'),
               ),
               validator: (v) => (v == null || v.trim().isEmpty) ? 'Give it a name' : null,
             ),
@@ -261,7 +269,7 @@ class _AccountEditorState extends State<AccountEditor> {
               key: const Key('balance'),
               controller: _balance,
               enabled: !_locked('balanceCents'),
-              label: _isDebt ? 'Amount owed' : 'Balance',
+              label: _isDebt ? 'Amount owed' : (_type.kind == AccountKind.asset ? 'What it\'s worth' : 'Balance'),
               required: true,
               allowNegative: !_isDebt,
             ),

@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/bank_actions.dart';
 import '../widgets/common.dart';
 import 'account_editor.dart';
+import 'net_worth_screen.dart';
 
 /// Every card, loan and bank account, grouped, with a total per group.
 class AccountsScreen extends StatefulWidget {
@@ -29,6 +30,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
       appBar: AppBar(
         title: const Text('Accounts'),
         actions: [
+          IconButton(
+            key: const Key('openNetWorth'),
+            tooltip: 'Net worth',
+            onPressed: () => openNetWorthScreen(context),
+            icon: const Icon(Icons.trending_up),
+          ),
           IconButton(
             tooltip: 'Add an account by hand',
             onPressed: () => openAccountEditor(context),
@@ -100,7 +107,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
         trailing: Money(
           total,
           style: Theme.of(context).textTheme.titleSmall,
-          color: kind == AccountKind.cash ? scheme.positive : scheme.negative,
+          color: kind == AccountKind.cash || kind == AccountKind.asset ? scheme.positive : scheme.negative,
         ),
       ),
       for (final a in list) AccountTile(account: a),

@@ -68,6 +68,8 @@ IconData accountIcon(AccountType type) => switch (type) {
   AccountType.personalLoan => Icons.request_quote_outlined,
   AccountType.autoLoan => Icons.directions_car_outlined,
   AccountType.otherLoan => Icons.receipt_long_outlined,
+  AccountType.investment => Icons.show_chart,
+  AccountType.property => Icons.home_outlined,
 };
 
 Color utilizationColor(ColorScheme scheme, double u) => switch (utilizationLevel(u)) {

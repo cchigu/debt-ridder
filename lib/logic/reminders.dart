@@ -1,5 +1,6 @@
 import 'bills.dart';
 import 'debt_plan.dart';
+import 'forecast.dart';
 import 'money.dart';
 
 /// One phone reminder.
@@ -79,6 +80,26 @@ List<Reminder> buildReminders({
   out.sort((a, b) => a.at.compareTo(b.at));
   // Android keeps a limited number of alarms per app.
   return out.take(60).toList();
+}
+
+/// How far ahead an overdraft is worth a notification.
+const overdraftNoticeDays = 7;
+
+/// A heads-up at the next [reminderHour] when checking is forecast to go
+/// below \$0 within [overdraftNoticeDays] days; null otherwise.
+Reminder? overdraftReminder(CashForecast f, DateTime now) {
+  final short = f.firstShort;
+  if (short == null || short.difference(f.today).inDays > overdraftNoticeDays) return null;
+  var at = DateTime(now.year, now.month, now.day, reminderHour);
+  if (!at.isAfter(now)) at = DateTime(now.year, now.month, now.day + 1, reminderHour);
+  if (at.isAfter(DateTime(short.year, short.month, short.day, 23))) return null;
+  final low = f.balanceOn(short);
+  return Reminder(
+    id: _id('overdraft:${short.year}-${short.month}-${short.day}'),
+    at: at,
+    title: 'Checking may go below \$0 on ${short.month}/${short.day}',
+    body: 'The forecast shows ${formatCents(low)} that day. Move money into checking before then.',
+  );
 }
 
 /// A positive 31-bit id from [s] (FNV-1a), the same on every run.

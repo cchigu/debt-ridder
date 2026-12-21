@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../logic/default_categories.dart';
 import '../models/account.dart';
 import '../models/bill.dart';
+import '../models/net_worth.dart';
 import '../models/budget.dart';
 import '../models/category.dart';
 import '../models/connection.dart';
@@ -130,6 +131,15 @@ class FirestoreRepository implements FinanceRepository {
 
   @override
   Future<void> deleteBill(String key) => _bills.doc(key).delete();
+
+  CollectionReference<Map<String, dynamic>> get _netWorth => _user.collection('netWorth');
+
+  @override
+  Stream<Map<String, NetWorthSnapshot>> watchNetWorth() =>
+      _netWorth.snapshots().map((s) => {for (final d in s.docs) d.id: ?NetWorthSnapshot.fromMap(d.id, d.data())});
+
+  @override
+  Future<void> saveNetWorth(NetWorthSnapshot s) => _netWorth.doc(s.id).set(s.toMap());
 
   CollectionReference<Map<String, dynamic>> get _budgets => _user.collection('budgets');
 

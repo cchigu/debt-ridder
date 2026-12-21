@@ -83,6 +83,7 @@ class _SignedInState extends State<_SignedIn> {
       bank: PlaidBankService(),
       notifications: PushNotifications(messengerKey),
       reminders: LocalReminders(),
+      recordNetWorth: true,
     );
     // First sign-in: start with the default categories.
     unawaited(

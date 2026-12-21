@@ -6,7 +6,9 @@ enum AccountType {
   creditCard('Credit card', AccountKind.card),
   personalLoan('Personal loan', AccountKind.loan),
   autoLoan('Auto loan', AccountKind.loan),
-  otherLoan('Other loan', AccountKind.loan);
+  otherLoan('Other loan', AccountKind.loan),
+  investment('Investments', AccountKind.asset),
+  property('Home, car or other asset', AccountKind.asset);
 
   const AccountType(this.label, this.kind);
   final String label;
@@ -17,6 +19,7 @@ enum AccountType {
 
 enum AccountKind {
   cash('Cash'),
+  asset('Investments & property'),
   card('Credit cards'),
   loan('Loans');
 
@@ -61,8 +64,8 @@ class Account {
   final String name;
   final AccountType type;
 
-  /// Cash accounts: money in the account. Cards and loans: amount owed, as a
-  /// positive number.
+  /// Cash accounts: money in the account. Investments and property: what
+  /// it's worth. Cards and loans: amount owed, as a positive number.
   final int balanceCents;
 
   /// Bank or card issuer, e.g. "Chase".
@@ -131,7 +134,8 @@ class Account {
   bool fromBank(String field) => plaidFields.contains(field);
 
   AccountKind get kind => type.kind;
-  bool get isDebt => kind != AccountKind.cash;
+  bool get isDebt => kind == AccountKind.card || kind == AccountKind.loan;
+  bool get isAsset => kind == AccountKind.asset;
   bool get isCard => kind == AccountKind.card;
   bool get isLoan => kind == AccountKind.loan;
 

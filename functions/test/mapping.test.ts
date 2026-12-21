@@ -37,7 +37,8 @@ describe("helpers", () => {
     expect(appType("loan", "auto")).toBe("autoLoan");
     expect(appType("loan", "consumer")).toBe("personalLoan");
     expect(appType("loan", "student")).toBe("otherLoan");
-    expect(appType("investment", "401k")).toBeNull();
+    expect(appType("investment", "401k")).toBe("investment");
+    expect(appType("other", null)).toBeNull();
   });
   it("purchase APR beats others; falls back to highest ordinary", () => {
     expect(purchaseApr([apr("cash_apr", 29.99), apr("purchase_apr", 21.24)])).toBe(21.24);
@@ -162,8 +163,22 @@ describe("mapAccount", () => {
     expect(m.fields).toMatchObject({ apr: 5.25, minPaymentCents: 2500, dueDay: 15 });
   });
 
-  it("skips investment accounts", () => {
-    expect(mapAccount(account({ type: "investment", subtype: "ira" }), indexLiabilities(null), "B", "i")).toBeNull();
+  it("keeps investment accounts' value for net worth, without loan fields", () => {
+    const m = mapAccount(
+      account({
+        type: "investment" as Plaid.AccountType,
+        subtype: "ira" as Plaid.AccountSubtype,
+        name: "IRA",
+        balances: { available: null, current: 12345.67, limit: null, iso_currency_code: "USD", unofficial_currency_code: null },
+      }),
+      indexLiabilities(null),
+      "B",
+      "i",
+    )!;
+    expect(m.initial.type).toBe("investment");
+    expect(m.fields.balanceCents).toBe(1234567);
+    expect(m.fields.apr).toBeUndefined();
+    expect(mapAccount(account({ type: "other" as Plaid.AccountType }), indexLiabilities(null), "B", "i")).toBeNull();
   });
 });
 

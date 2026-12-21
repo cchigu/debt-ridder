@@ -9,7 +9,8 @@ export type AppAccountType =
   | "creditCard"
   | "personalLoan"
   | "autoLoan"
-  | "otherLoan";
+  | "otherLoan"
+  | "investment";
 
 /** Dollars to whole cents. */
 export const cents = (dollars: number): number => Math.round(dollars * 100);
@@ -26,7 +27,7 @@ export function dayOfMonth(date: string | null | undefined): number | null {
 
 /**
  * Which app type a Plaid account becomes, or null for kinds the app doesn't
- * track (investments, "other").
+ * track ("other"). Investment accounts count toward net worth only.
  */
 export function appType(type: string, subtype: string | null | undefined): AppAccountType | null {
   switch (type) {
@@ -40,6 +41,8 @@ export function appType(type: string, subtype: string | null | undefined): AppAc
       if (subtype === "auto") return "autoLoan";
       if (subtype === "consumer" || subtype === "loan" || subtype === "line of credit") return "personalLoan";
       return "otherLoan"; // student, mortgage, home equity, ...
+    case "investment":
+      return "investment";
     default:
       return null;
   }
@@ -138,7 +141,7 @@ export function mapAccount(
       f.lastPaymentDate = c.last_payment_date ?? null;
       f.isOverdue = c.is_overdue ?? null;
     }
-  } else if (type !== "checking" && type !== "savings") {
+  } else if (type !== "checking" && type !== "savings" && type !== "investment") {
     const student = liabilities.student.get(id);
     const mortgage = liabilities.mortgage.get(id);
     const loan = liabilities.loan.get(id);
