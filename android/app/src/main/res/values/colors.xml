@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Behind the money on the launcher icon. -->
+    <color name="ic_launcher_background">#14533D</color>
+
+    <!-- Home-screen widget, light. -->
+    <color name="widget_background">#F2FFFFFF</color>
+    <color name="widget_text">#1B1C1B</color>
+    <color name="widget_text_secondary">#5F665F</color>
+    <color name="widget_positive">#1E7A4C</color>
+    <color name="widget_negative">#C62828</color>
+</resources>

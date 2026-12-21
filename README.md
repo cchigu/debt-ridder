@@ -23,7 +23,7 @@ A personal finance app for Android (Samsung S23 Ultra) that pulls every card, lo
 - [x] **7. Bills & subscriptions** — recurring-charge detection, bill calendar, reminders before due dates, price-increase alerts, cancel list with links.
 - [x] **8. Cash-flow forecast & net worth** — 30–90 day projected checking balance with overdraft warning; assets minus debts over time.
 - [x] **9. Reports & monthly review** — spending trends, income-to-spending flow chart, debt-free countdown, CSV export.
-- [ ] **10. Polish** — home-screen widget (safe-to-spend + next bill), fingerprint lock, app icon.
+- [x] **10. Polish** — home-screen widget (safe-to-spend + next bill), fingerprint lock, app icon.
 
 **Later ideas:** monthly credit score entry, balance-transfer / consolidation calculator, AI "ask about my money" chat.
 

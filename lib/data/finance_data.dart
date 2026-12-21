@@ -8,6 +8,8 @@ import '../models/category.dart';
 import '../logic/bills.dart';
 import '../logic/categorize.dart';
 import '../logic/debt_plan.dart';
+import '../logic/bill_calendar.dart';
+import '../logic/budget.dart';
 import '../logic/forecast.dart';
 import '../logic/income.dart';
 import '../logic/net_worth.dart';
@@ -17,6 +19,8 @@ import '../models/connection.dart';
 import '../services/notifications.dart';
 import '../services/reminders.dart';
 import '../logic/reminders.dart';
+import '../logic/widget_summary.dart';
+import '../services/home_widget.dart';
 import '../models/income_override.dart';
 import '../models/net_worth.dart';
 import '../models/rule.dart';
@@ -34,9 +38,11 @@ class FinanceData extends ChangeNotifier {
     this.notifications,
     this.reminders,
     this.recordNetWorth = false,
+    this.homeWidget,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now {
     addListener(_scheduleReminders);
+    addListener(_scheduleWidget);
     addListener(_saveNetWorth);
     _subs = [
       repo.watchAccounts().listen((v) {
@@ -137,6 +143,60 @@ class FinanceData extends ChangeNotifier {
       incomeOverrides != null &&
       edits != null &&
       rules != null;
+
+  /// The home-screen widget. Null in tests.
+  final WidgetService? homeWidget;
+  Timer? _widgetTimer;
+  String? _widgetSignature;
+
+  /// Redraws the widget a moment after data stops changing.
+  void _scheduleWidget() {
+    final w = homeWidget;
+    if (w == null || !_loaded || budgets == null) return;
+    _widgetTimer?.cancel();
+    _widgetTimer = Timer(const Duration(seconds: 2), () {
+      final s = widgetSummary(_clock());
+      if (s.signature == _widgetSignature) return;
+      _widgetSignature = s.signature;
+      unawaited(w.show(s).catchError((Object _) {}));
+    });
+  }
+
+  /// What the home-screen widget shows as of [now].
+  WidgetSummary widgetSummary(DateTime now) {
+    final hasChecking = (accounts ?? const []).any((a) => !a.archived && a.type == AccountType.checking);
+    final today = DateTime(now.year, now.month, now.day);
+    return WidgetSummary.of(
+      safe: hasChecking ? safeToSpend(now) : null,
+      items: calendarItems(
+        bills: bills(today),
+        debts: debtPlan(today),
+        from: today,
+        to: today.add(const Duration(days: 45)),
+      ),
+      forecast: hasChecking ? forecast(now) : null,
+      now: now,
+    );
+  }
+
+  /// How each budget stands this month.
+  List<BudgetStatus> budgetStatuses(DateTime today) {
+    final r = report(today);
+    return [
+      for (final b in (budgets ?? const <String, Budget>{}).values)
+        if (categorizer.category(b.categoryId) != null) budgetStatus(b, r),
+    ];
+  }
+
+  /// What can be spent before payday, as of [today].
+  SafeToSpend safeToSpend(DateTime today) => SafeToSpend.of(
+    accounts: accounts ?? const [],
+    budgets: budgetStatuses(today),
+    cz: categorizer,
+    plan: income(today),
+    today: today,
+    recurringBills: bills(today),
+  );
 
   NetWorthSnapshot? _savingNetWorth;
 
@@ -286,6 +346,7 @@ class FinanceData extends ChangeNotifier {
   @override
   void dispose() {
     _reminderTimer?.cancel();
+    _widgetTimer?.cancel();
     for (final s in _subs) {
       s.cancel();
     }

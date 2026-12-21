@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/settings.dart';
 import '../services/auth.dart';
 import '../version.dart';
+import '../widgets/app_lock.dart';
 import '../widgets/common.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -24,6 +25,19 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
     if (yes == true) await auth.signOut();
+  }
+
+  Future<void> _setLock(BuildContext context, bool on) async {
+    if (!on) return settings.setAppLock(false);
+    final messenger = ScaffoldMessenger.of(context);
+    final lock = AppLock.of(context);
+    if (lock == null || !await lock.available()) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Set up a fingerprint or screen lock in the phone\'s Settings first.')),
+      );
+      return;
+    }
+    if (await lock.authenticate('Turn on the fingerprint lock')) await settings.setAppLock(true);
   }
 
   @override
@@ -68,6 +82,20 @@ class SettingsScreen extends StatelessWidget {
                 selected: {settings.themeMode},
                 onSelectionChanged: (s) => settings.setThemeMode(s.first),
               ),
+            ),
+          ),
+          const SectionHeader('Security'),
+          ListenableBuilder(
+            listenable: settings,
+            builder: (context, _) => SwitchListTile(
+              key: const Key('appLock'),
+              secondary: const Icon(Icons.fingerprint),
+              title: const Text('Lock with fingerprint'),
+              subtitle: const Text(
+                'Asks for your fingerprint (or the phone\'s PIN) when you open the app, or come back to it after a minute',
+              ),
+              value: settings.appLock,
+              onChanged: (on) => _setLock(context, on),
             ),
           ),
           const SectionHeader('About'),

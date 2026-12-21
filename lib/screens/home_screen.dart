@@ -9,7 +9,6 @@ import '../logic/monthly.dart';
 import '../logic/review.dart';
 import '../logic/summary.dart';
 import '../models/account.dart';
-import '../models/budget.dart';
 import '../theme.dart';
 import '../widgets/bank_actions.dart';
 import '../widgets/common.dart';
@@ -228,19 +227,8 @@ class _SafeToSpendCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final report = data.report(today);
-    final statuses = [
-      for (final b in (data.budgets ?? const <String, Budget>{}).values)
-        if (data.categorizer.category(b.categoryId) != null) budgetStatus(b, report),
-    ];
-    final safe = SafeToSpend.of(
-      accounts: data.accounts ?? const [],
-      budgets: statuses,
-      cz: data.categorizer,
-      plan: data.income(today),
-      today: today,
-      recurringBills: data.bills(today),
-    );
+    final statuses = data.budgetStatuses(today);
+    final safe = data.safeToSpend(today);
     final warn = statuses.where((s) => s.level != BudgetLevel.ok).toList()
       ..sort((a, b) => b.fraction.compareTo(a.fraction));
     final until = safe.untilPayday

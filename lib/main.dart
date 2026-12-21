@@ -12,26 +12,29 @@ import 'screens/shell.dart';
 import 'screens/sign_in_screen.dart';
 import 'services/auth.dart';
 import 'services/bank.dart';
+import 'services/home_widget.dart';
 import 'services/notifications.dart';
 import 'services/reminders.dart';
 import 'theme.dart';
+import 'widgets/app_lock.dart';
 import 'widgets/common.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   final settings = await Settings.load();
-  runApp(DebtRidderApp(auth: Auth(), settings: settings));
+  runApp(DebtRidderApp(auth: Auth(), settings: settings, authenticator: DeviceAuthenticator()));
 }
 
 /// Lets notifications that arrive while the app is open show as a bar.
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 class DebtRidderApp extends StatelessWidget {
-  const DebtRidderApp({super.key, required this.auth, required this.settings});
+  const DebtRidderApp({super.key, required this.auth, required this.settings, required this.authenticator});
 
   final Auth auth;
   final Settings settings;
+  final Authenticator authenticator;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +47,7 @@ class DebtRidderApp extends StatelessWidget {
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         themeMode: settings.themeMode,
+        builder: (context, child) => AppLock(settings: settings, authenticator: authenticator, child: child!),
         home: StreamBuilder<User?>(
           stream: auth.userChanges,
           initialData: auth.user,
@@ -84,6 +88,7 @@ class _SignedInState extends State<_SignedIn> {
       notifications: PushNotifications(messengerKey),
       reminders: LocalReminders(),
       recordNetWorth: true,
+      homeWidget: HomeScreenWidget(),
     );
     // First sign-in: start with the default categories.
     unawaited(

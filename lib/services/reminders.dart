@@ -1,3 +1,5 @@
+import 'dart:ui' show Color;
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -25,6 +27,7 @@ class LocalReminders implements ReminderService {
       channelDescription: 'Before bills and card or loan payments are due',
       importance: Importance.high,
       priority: Priority.high,
+      color: Color(0xFF14533D),
     ),
   );
 
@@ -32,7 +35,7 @@ class LocalReminders implements ReminderService {
     if (_ready) return;
     tzdata.initializeTimeZones();
     await _plugin.initialize(
-      settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+      settings: const InitializationSettings(android: AndroidInitializationSettings('ic_stat_money')),
     );
     _ready = true;
   }
