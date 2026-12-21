@@ -7,7 +7,9 @@ import '../models/category.dart';
 import '../logic/categorize.dart';
 import '../logic/income.dart';
 import '../logic/monthly.dart';
+import '../models/budget.dart';
 import '../models/connection.dart';
+import '../services/notifications.dart';
 import '../models/income_override.dart';
 import '../models/rule.dart';
 import '../models/transaction.dart';
@@ -18,7 +20,7 @@ import 'repository.dart';
 /// The signed-in person's latest accounts and categories, watched once and
 /// shared by every screen.
 class FinanceData extends ChangeNotifier {
-  FinanceData(this.repo, {this.bank}) {
+  FinanceData(this.repo, {this.bank, this.notifications}) {
     _subs = [
       repo.watchAccounts().listen((v) {
         accounts = v;
@@ -40,6 +42,15 @@ class FinanceData extends ChangeNotifier {
       repo.watchRules().listen((v) {
         rules = v;
         _categorizer = null;
+        notifyListeners();
+      }, onError: _failed),
+      repo.watchBudgets().listen((v) {
+        budgets = v;
+        notifyListeners();
+      }, onError: _failed),
+      repo.watchPrefs().listen((v) {
+        prefs = v;
+        if (v.budgetAlerts && !_registered) _registerAlerts(v);
         notifyListeners();
       }, onError: _failed),
       repo.watchIncomeOverrides().listen((v) {
@@ -70,6 +81,33 @@ class FinanceData extends ChangeNotifier {
   Object? error;
 
   Map<String, IncomeOverride>? incomeOverrides;
+
+  /// By category id.
+  Map<String, Budget>? budgets;
+  UserPrefs prefs = const UserPrefs();
+
+  /// Null in tests.
+  final NotificationService? notifications;
+  bool _registered = false;
+
+  /// Alerts are on: make sure the server has this phone's address and
+  /// time zone.
+  void _registerAlerts(UserPrefs p) {
+    _registered = true;
+    final offset = DateTime.now().timeZoneOffset.inMinutes;
+    if (p.utcOffsetMinutes != offset) unawaited(repo.savePrefs(p.copyWith(utcOffsetMinutes: offset)));
+    final n = notifications;
+    if (n != null) unawaited(n.register(repo).catchError((Object _) {}));
+  }
+
+  /// Turns budget alerts on (asking the phone's permission) or off. False
+  /// if the person said no to notifications.
+  Future<bool> setBudgetAlerts(bool on) async {
+    if (on && notifications != null && !await notifications!.enable(repo)) return false;
+    _registered = on;
+    await repo.savePrefs(prefs.copyWith(budgetAlerts: on, utcOffsetMinutes: DateTime.now().timeZoneOffset.inMinutes));
+    return true;
+  }
 
   Categorizer? _categorizer;
 

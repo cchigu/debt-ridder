@@ -8,6 +8,7 @@ import { HttpsError, onCall, onRequest, type CallableRequest } from "firebase-fu
 
 import { describePlaidError, plaid, plaidErrorCode, plaidSecrets, PLAID_ENV } from "./plaid";
 import { db, deleteItemData, secretItemRef, statusForError, syncItem, userItemRef } from "./sync";
+import { notify } from "./budgets";
 import { verifyPlaidWebhook } from "./webhookVerify";
 
 initializeApp();
@@ -235,4 +236,17 @@ export const plaidWebhook = onRequest({ secrets: plaidSecrets, timeoutSeconds: 3
   }
   // Always 200 once verified, so Plaid doesn't retry for our own errors.
   res.status(200).send("ok");
+});
+
+/** Sends a sample budget alert to the person's phones, to check they arrive. */
+export const sendTestAlert = onCall({ timeoutSeconds: 60 }, async (req) => {
+  const uid = requireUid(req);
+  const phones = await notify(uid, [
+    {
+      title: "Debt Ridder alerts are on",
+      body: "You'll get a note like this when a budget reaches 80% or 100%.",
+      tag: "test",
+    },
+  ]);
+  return { phones };
 });

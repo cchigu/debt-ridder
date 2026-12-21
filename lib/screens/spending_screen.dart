@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/category_picker.dart';
 import '../widgets/common.dart';
 import 'activity_screen.dart';
+import 'budget_screen.dart';
 import 'categories_screen.dart';
 import 'income_screen.dart';
 import 'rules_screen.dart';
@@ -39,10 +40,13 @@ String monthName(Month m, {bool short = false, Month? thisYear}) {
 
 /// Income vs spending by month, and how much went to each category.
 class SpendingScreen extends StatefulWidget {
-  const SpendingScreen({super.key, this.today});
+  const SpendingScreen({super.key, this.today, this.initialTab = 0});
 
   /// For tests; the real date otherwise.
   final DateTime? today;
+
+  /// 0 = Budget, 1 = Breakdown.
+  final int initialTab;
 
   @override
   State<SpendingScreen> createState() => _SpendingScreenState();
@@ -60,119 +64,134 @@ class _SpendingScreenState extends State<SpendingScreen> {
     final cz = data.categorizer;
     final txns = data.transactions;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Spending'),
-        actions: [
-          IconButton(tooltip: 'Rules', icon: const Icon(Icons.rule), onPressed: () => openRulesScreen(context)),
-          IconButton(
-            tooltip: 'Edit categories',
-            icon: const Icon(Icons.category_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => AppScope(data: data, child: const CategoriesScreen()),
+    return DefaultTabController(
+      length: 2,
+      initialIndex: widget.initialTab,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Spending'),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Budget'),
+              Tab(text: 'Breakdown'),
+            ],
+          ),
+          actions: [
+            IconButton(tooltip: 'Rules', icon: const Icon(Icons.rule), onPressed: () => openRulesScreen(context)),
+            IconButton(
+              tooltip: 'Edit categories',
+              icon: const Icon(Icons.category_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AppScope(data: data, child: const CategoriesScreen()),
+                ),
               ),
             ),
-          ),
-        ],
-      ),
-      body: txns == null
-          ? const Center(child: CircularProgressIndicator())
-          : txns.isEmpty
-          ? const Padding(
-              padding: EdgeInsets.all(32),
-              child: Text(
-                'Link a bank on the Accounts tab to see where your money goes each month.',
-                textAlign: TextAlign.center,
-              ),
-            )
-          : () {
-              final report = data.report(today);
-              final plan = data.income(today);
-              final rows = <(Category?, String, CategoryStats)>[
-                for (final id in report.categoryIds) (cz.category(id), id, report.stats(id)),
-              ];
-              final spending = rows.where((r) => cz.isSpending(r.$2)).toList();
-              final income = rows.where((r) => cz.isIncome(r.$2)).toList();
-              int total(List<(Category?, String, CategoryStats)> list) =>
-                  list.fold(0, (sum, r) => sum + _period.of(r.$3));
-              final spendTotal = total(spending);
-              final maxRow = spending.fold(0, (m, r) => _period.of(r.$3) > m ? _period.of(r.$3) : m);
-              final s0 = spending.isEmpty ? null : spending.first.$3;
+          ],
+        ),
+        body: TabBarView(
+          children: [
+            txns == null ? const Center(child: CircularProgressIndicator()) : BudgetView(today: today),
+            txns == null
+                ? const Center(child: CircularProgressIndicator())
+                : txns.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Text(
+                      'Link a bank on the Accounts tab to see where your money goes each month.',
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                : () {
+                    final report = data.report(today);
+                    final plan = data.income(today);
+                    final rows = <(Category?, String, CategoryStats)>[
+                      for (final id in report.categoryIds) (cz.category(id), id, report.stats(id)),
+                    ];
+                    final spending = rows.where((r) => cz.isSpending(r.$2)).toList();
+                    final income = rows.where((r) => cz.isIncome(r.$2)).toList();
+                    int total(List<(Category?, String, CategoryStats)> list) =>
+                        list.fold(0, (sum, r) => sum + _period.of(r.$3));
+                    final spendTotal = total(spending);
+                    final maxRow = spending.fold(0, (m, r) => _period.of(r.$3) > m ? _period.of(r.$3) : m);
+                    final s0 = spending.isEmpty ? null : spending.first.$3;
 
-              return ListView(
-                padding: const EdgeInsets.only(bottom: 32),
-                children: [
-                  _IncomeVsSpending(report: report),
-                  _IncomeCard(plan: plan, today: today),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Wrap(
-                      spacing: 8,
+                    return ListView(
+                      padding: const EdgeInsets.only(bottom: 32),
                       children: [
-                        for (final p in SpendPeriod.values)
-                          ChoiceChip(
-                            label: Text(p.label),
-                            selected: _period == p,
-                            onSelected: (_) => setState(() => _period = p),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _periodNote(report, s0),
-                            style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                        _IncomeVsSpending(report: report),
+                        _IncomeCard(plan: plan, today: today),
+                        const SizedBox(height: 8),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final p in SpendPeriod.values)
+                                ChoiceChip(
+                                  label: Text(p.label),
+                                  selected: _period == p,
+                                  onSelected: (_) => setState(() => _period = p),
+                                ),
+                            ],
                           ),
                         ),
-                        Money(
-                          spendTotal,
-                          key: const Key('spendTotal'),
-                          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
-                  ),
-                  for (final group in CategoryGroup.values)
-                    ...() {
-                      final list = spending.where((r) => cz.groupOf(r.$2) == group).toList()
-                        ..sort((a, b) => _period.of(b.$3).compareTo(_period.of(a.$3)));
-                      if (list.isEmpty) return const <Widget>[];
-                      return [
-                        SectionHeader(group.label, trailing: Money(total(list))),
-                        for (final r in list)
-                          _CategoryRow(
-                            category: r.$1,
-                            categoryId: r.$2,
-                            stats: r.$3,
-                            period: _period,
-                            maxCents: maxRow,
-                            today: today,
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  _periodNote(report, s0),
+                                  style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                                ),
+                              ),
+                              Money(
+                                spendTotal,
+                                key: const Key('spendTotal'),
+                                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                            ],
                           ),
-                      ];
-                    }(),
-                  if (income.isNotEmpty) ...[
-                    SectionHeader('Income', trailing: Money(total(income), color: scheme.positive)),
-                    for (final r in income)
-                      _CategoryRow(
-                        category: r.$1,
-                        categoryId: r.$2,
-                        stats: r.$3,
-                        period: _period,
-                        maxCents: 0,
-                        today: today,
-                        positive: true,
-                      ),
-                  ],
-                ],
-              );
-            }(),
+                        ),
+                        for (final group in CategoryGroup.values)
+                          ...() {
+                            final list = spending.where((r) => cz.groupOf(r.$2) == group).toList()
+                              ..sort((a, b) => _period.of(b.$3).compareTo(_period.of(a.$3)));
+                            if (list.isEmpty) return const <Widget>[];
+                            return [
+                              SectionHeader(group.label, trailing: Money(total(list))),
+                              for (final r in list)
+                                _CategoryRow(
+                                  category: r.$1,
+                                  categoryId: r.$2,
+                                  stats: r.$3,
+                                  period: _period,
+                                  maxCents: maxRow,
+                                  today: today,
+                                ),
+                            ];
+                          }(),
+                        if (income.isNotEmpty) ...[
+                          SectionHeader('Income', trailing: Money(total(income), color: scheme.positive)),
+                          for (final r in income)
+                            _CategoryRow(
+                              category: r.$1,
+                              categoryId: r.$2,
+                              stats: r.$3,
+                              period: _period,
+                              maxCents: 0,
+                              today: today,
+                              positive: true,
+                            ),
+                        ],
+                      ],
+                    );
+                  }(),
+          ],
+        ),
+      ),
     );
   }
 

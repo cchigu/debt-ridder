@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../data/finance_data.dart';
+import '../logic/budget.dart';
 import '../logic/money.dart';
 import '../logic/summary.dart';
+import '../models/account.dart';
+import '../models/budget.dart';
 import '../theme.dart';
 import '../widgets/bank_actions.dart';
 import '../widgets/common.dart';
@@ -69,6 +72,10 @@ class _Overview extends StatelessWidget {
               onTap: () => showConnectionSheet(context, c),
             ),
           ),
+          const SizedBox(height: 12),
+        ],
+        if ((data.accounts ?? const []).any((a) => !a.archived && a.type == AccountType.checking)) ...[
+          _SafeToSpendCard(data: data, today: today),
           const SizedBox(height: 12),
         ],
         Card(
@@ -170,6 +177,93 @@ class _Overview extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// What can be spent before payday, with how it's worked out, and any
+/// budgets running low.
+class _SafeToSpendCard extends StatelessWidget {
+  const _SafeToSpendCard({required this.data, required this.today});
+
+  final FinanceData data;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final report = data.report(today);
+    final statuses = [
+      for (final b in (data.budgets ?? const <String, Budget>{}).values)
+        if (data.categorizer.category(b.categoryId) != null) budgetStatus(b, report),
+    ];
+    final safe = SafeToSpend.of(
+      accounts: data.accounts ?? const [],
+      budgets: statuses,
+      cz: data.categorizer,
+      plan: data.income(today),
+      today: today,
+    );
+    final warn = statuses.where((s) => s.level != BudgetLevel.ok).toList()
+      ..sort((a, b) => b.fraction.compareTo(a.fraction));
+    final until = safe.untilPayday
+        ? 'until payday, ${nextPayLabel(safe.until, today)}'
+        : 'until the end of ${DateFormat('MMMM').format(today)}';
+    Widget line(String label, int cents) => Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: theme.textTheme.bodySmall)),
+          Money(cents, style: theme.textTheme.bodySmall),
+        ],
+      ),
+    );
+    return Card(
+      key: const Key('safeToSpend'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Safe to spend $until', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.end,
+              children: [
+                Money(
+                  safe.safeCents,
+                  showCents: false,
+                  style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
+                  color: safe.safeCents > 0 ? scheme.positive : scheme.negative,
+                ),
+                const SizedBox(width: 8),
+                if (safe.perDayCents > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text('about ${formatCents(safe.perDayCents, showCents: false)}/day'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            line('Checking', safe.cashCents),
+            if (safe.billsCents > 0) line('− Minimum payments due by then (${safe.bills.length})', -safe.billsCents),
+            if (safe.essentialsLeftCents > 0) line('− Still to spend in essentials budgets', -safe.essentialsLeftCents),
+            for (final s in warn.take(3))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  '${data.categorizer.category(s.categoryId)?.name}: '
+                  '${s.level == BudgetLevel.over ? 'over budget by ${formatCents(-s.leftCents, showCents: false)}' : '${formatCents(s.leftCents, showCents: false)} left (${(s.fraction * 100).round()}% used)'}',
+                  style: TextStyle(
+                    color: s.level == BudgetLevel.over ? scheme.negative : scheme.caution,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

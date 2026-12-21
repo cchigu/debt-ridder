@@ -4,9 +4,14 @@ import '../models/category.dart';
 import 'common.dart';
 
 /// Lets the person pick a category. Returns its id, or null if dismissed.
-Future<String?> pickCategory(BuildContext context, {String? selected, String title = 'Category'}) {
+Future<String?> pickCategory(
+  BuildContext context, {
+  String? selected,
+  String title = 'Category',
+  bool Function(Category)? where,
+}) {
   final categories = (AppScope.of(context).categories ?? const <Category>[])
-      .where((c) => !c.hidden || c.id == selected)
+      .where((c) => (!c.hidden || c.id == selected) && (where?.call(c) ?? true))
       .toList();
   return showModalBottomSheet<String>(
     context: context,

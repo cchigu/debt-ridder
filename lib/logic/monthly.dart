@@ -56,6 +56,11 @@ class MonthlyReport {
           final map = byCategory.putIfAbsent(s.categoryId, () => {});
           map[m] = (map[m] ?? 0) - s.amountCents;
           income[m] = (income[m] ?? 0) - s.amountCents;
+        } else {
+          // Savings, payments, transfers: net money out, so a savings
+          // budget can be tracked. Not part of spending or income.
+          final map = byCategory.putIfAbsent(s.categoryId, () => {});
+          map[m] = (map[m] ?? 0) + s.amountCents;
         }
       }
     }
@@ -84,7 +89,8 @@ class MonthlyReport {
 
   Month get lastMonth => thisMonth.plus(-1);
 
-  /// Categories that have any spending or income.
+  /// Categories with any money in or out (spending, income, and the
+  /// uncounted ones like savings).
   Iterable<String> get categoryIds => _byCategory.keys;
 
   int inMonth(String categoryId, Month m) => _byCategory[categoryId]?[m] ?? 0;

@@ -47,6 +47,7 @@ void main() {
     await pump(tester, repo, HomeScreen(today: DateTime(2026, 12, 21)));
     expect(find.text(r'$2,500'), findsWidgets); // total debt
     expect(find.text('25%'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('Due Dec 28'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Coming up'), findsOneWidget);
     expect(find.textContaining('Due Dec 28'), findsOneWidget);
     expect(find.textContaining('in 7 days'), findsOneWidget);

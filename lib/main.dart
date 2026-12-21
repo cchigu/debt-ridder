@@ -12,6 +12,7 @@ import 'screens/shell.dart';
 import 'screens/sign_in_screen.dart';
 import 'services/auth.dart';
 import 'services/bank.dart';
+import 'services/notifications.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
 
@@ -21,6 +22,9 @@ Future<void> main() async {
   final settings = await Settings.load();
   runApp(DebtRidderApp(auth: Auth(), settings: settings));
 }
+
+/// Lets notifications that arrive while the app is open show as a bar.
+final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 class DebtRidderApp extends StatelessWidget {
   const DebtRidderApp({super.key, required this.auth, required this.settings});
@@ -34,6 +38,7 @@ class DebtRidderApp extends StatelessWidget {
       listenable: settings,
       builder: (context, _) => MaterialApp(
         title: 'Debt Ridder',
+        scaffoldMessengerKey: messengerKey,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
@@ -72,7 +77,7 @@ class _SignedInState extends State<_SignedIn> {
   void initState() {
     super.initState();
     final repo = FirestoreRepository(widget.uid);
-    _data = FinanceData(repo, bank: PlaidBankService());
+    _data = FinanceData(repo, bank: PlaidBankService(), notifications: PushNotifications(messengerKey));
     // First sign-in: start with the default categories.
     unawaited(
       repo.ensureDefaultCategories().catchError((Object _) {

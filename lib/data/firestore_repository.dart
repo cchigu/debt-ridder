@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../logic/default_categories.dart';
 import '../models/account.dart';
+import '../models/budget.dart';
 import '../models/category.dart';
 import '../models/connection.dart';
 import '../models/income_override.dart';
@@ -116,6 +117,29 @@ class FirestoreRepository implements FinanceRepository {
   @override
   Future<void> saveIncomeOverride(IncomeOverride o) =>
       o.isEmpty ? _income.doc(o.key).delete() : _income.doc(o.key).set(o.toMap());
+
+  CollectionReference<Map<String, dynamic>> get _budgets => _user.collection('budgets');
+
+  @override
+  Stream<Map<String, Budget>> watchBudgets() =>
+      _budgets.snapshots().map((s) => {for (final d in s.docs) d.id: Budget.fromMap(d.id, d.data())});
+
+  @override
+  Future<void> saveBudget(Budget budget) => _budgets.doc(budget.categoryId).set(budget.toMap());
+
+  @override
+  Future<void> deleteBudget(String categoryId) => _budgets.doc(categoryId).delete();
+
+  @override
+  Stream<UserPrefs> watchPrefs() =>
+      _user.snapshots().map((s) => UserPrefs.fromMap((s.data()?['prefs'] as Map?)?.cast<String, Object?>()));
+
+  @override
+  Future<void> savePrefs(UserPrefs prefs) => _user.set({'prefs': prefs.toMap()}, SetOptions(merge: true));
+
+  @override
+  Future<void> saveDevice(String token) =>
+      _user.collection('devices').doc(token).set({'platform': 'android', 'updatedAt': FieldValue.serverTimestamp()});
 
   @override
   String newId() => _accounts.doc().id;

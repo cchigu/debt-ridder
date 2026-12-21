@@ -1,0 +1,1550 @@
+[
+  {
+    "primary": "INCOME",
+    "detailed": null,
+    "outflow": true,
+    "expected": "other_income"
+  },
+  {
+    "primary": "INCOME",
+    "detailed": "INCOME_DIVIDENDS",
+    "outflow": true,
+    "expected": "other_income"
+  },
+  {
+    "primary": "INCOME",
+    "detailed": "INCOME_INTEREST_EARNED",
+    "outflow": true,
+    "expected": "other_income"
+  },
+  {
+    "primary": "INCOME",
+    "detailed": "INCOME_RETIREMENT_PENSION",
+    "outflow": true,
+    "expected": "other_income"
+  },
+  {
+    "primary": "INCOME",
+    "detailed": "INCOME_TAX_REFUND",
+    "outflow": true,
+    "expected": "other_income"
+  },
+  {
+    "primary": "INCOME",
+    "detailed": "INCOME_UNEMPLOYMENT",
+    "outflow": true,
+    "expected": "other_income"
+  },
+  {
+    "primary": "INCOME",
+    "detailed": "INCOME_WAGES",
+    "outflow": true,
+    "expected": "paycheck"
+  },
+  {
+    "primary": "INCOME",
+    "detailed": "INCOME_OTHER_INCOME",
+    "outflow": true,
+    "expected": "other_income"
+  },
+  {
+    "primary": "INCOME",
+    "detailed": null,
+    "outflow": false,
+    "expected": "other_income"
+  },
+  {
+    "primary": "INCOME",
+    "detailed": "INCOME_DIVIDENDS",
+    "outflow": false,
+    "expected": "other_income"
+  },
+  {
+    "primary": "INCOME",
+    "detailed": "INCOME_INTEREST_EARNED",
+    "outflow": false,
+    "expected": "other_income"
+  },
+  {
+    "primary": "INCOME",
+    "detailed": "INCOME_RETIREMENT_PENSION",
+    "outflow": false,
+    "expected": "other_income"
+  },
+  {
+    "primary": "INCOME",
+    "detailed": "INCOME_TAX_REFUND",
+    "outflow": false,
+    "expected": "other_income"
+  },
+  {
+    "primary": "INCOME",
+    "detailed": "INCOME_UNEMPLOYMENT",
+    "outflow": false,
+    "expected": "other_income"
+  },
+  {
+    "primary": "INCOME",
+    "detailed": "INCOME_WAGES",
+    "outflow": false,
+    "expected": "paycheck"
+  },
+  {
+    "primary": "INCOME",
+    "detailed": "INCOME_OTHER_INCOME",
+    "outflow": false,
+    "expected": "other_income"
+  },
+  {
+    "primary": "TRANSFER_IN",
+    "detailed": null,
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_IN",
+    "detailed": "TRANSFER_IN_CASH_ADVANCES_AND_LOANS",
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_IN",
+    "detailed": "TRANSFER_IN_DEPOSIT",
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_IN",
+    "detailed": "TRANSFER_IN_INVESTMENT_AND_RETIREMENT_FUNDS",
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_IN",
+    "detailed": "TRANSFER_IN_SAVINGS",
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_IN",
+    "detailed": "TRANSFER_IN_ACCOUNT_TRANSFER",
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_IN",
+    "detailed": "TRANSFER_IN_OTHER_TRANSFER_IN",
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_IN",
+    "detailed": null,
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_IN",
+    "detailed": "TRANSFER_IN_CASH_ADVANCES_AND_LOANS",
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_IN",
+    "detailed": "TRANSFER_IN_DEPOSIT",
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_IN",
+    "detailed": "TRANSFER_IN_INVESTMENT_AND_RETIREMENT_FUNDS",
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_IN",
+    "detailed": "TRANSFER_IN_SAVINGS",
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_IN",
+    "detailed": "TRANSFER_IN_ACCOUNT_TRANSFER",
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_IN",
+    "detailed": "TRANSFER_IN_OTHER_TRANSFER_IN",
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_OUT",
+    "detailed": null,
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_OUT",
+    "detailed": "TRANSFER_OUT_INVESTMENT_AND_RETIREMENT_FUNDS",
+    "outflow": true,
+    "expected": "investments"
+  },
+  {
+    "primary": "TRANSFER_OUT",
+    "detailed": "TRANSFER_OUT_SAVINGS",
+    "outflow": true,
+    "expected": "savings"
+  },
+  {
+    "primary": "TRANSFER_OUT",
+    "detailed": "TRANSFER_OUT_WITHDRAWAL",
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_OUT",
+    "detailed": "TRANSFER_OUT_ACCOUNT_TRANSFER",
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_OUT",
+    "detailed": "TRANSFER_OUT_OTHER_TRANSFER_OUT",
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_OUT",
+    "detailed": null,
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_OUT",
+    "detailed": "TRANSFER_OUT_INVESTMENT_AND_RETIREMENT_FUNDS",
+    "outflow": false,
+    "expected": "investments"
+  },
+  {
+    "primary": "TRANSFER_OUT",
+    "detailed": "TRANSFER_OUT_SAVINGS",
+    "outflow": false,
+    "expected": "savings"
+  },
+  {
+    "primary": "TRANSFER_OUT",
+    "detailed": "TRANSFER_OUT_WITHDRAWAL",
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_OUT",
+    "detailed": "TRANSFER_OUT_ACCOUNT_TRANSFER",
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "TRANSFER_OUT",
+    "detailed": "TRANSFER_OUT_OTHER_TRANSFER_OUT",
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "LOAN_PAYMENTS",
+    "detailed": null,
+    "outflow": true,
+    "expected": "loan_payment"
+  },
+  {
+    "primary": "LOAN_PAYMENTS",
+    "detailed": "LOAN_PAYMENTS_CAR_PAYMENT",
+    "outflow": true,
+    "expected": "loan_payment"
+  },
+  {
+    "primary": "LOAN_PAYMENTS",
+    "detailed": "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT",
+    "outflow": true,
+    "expected": "card_payment"
+  },
+  {
+    "primary": "LOAN_PAYMENTS",
+    "detailed": "LOAN_PAYMENTS_PERSONAL_LOAN_PAYMENT",
+    "outflow": true,
+    "expected": "loan_payment"
+  },
+  {
+    "primary": "LOAN_PAYMENTS",
+    "detailed": "LOAN_PAYMENTS_MORTGAGE_PAYMENT",
+    "outflow": true,
+    "expected": "loan_payment"
+  },
+  {
+    "primary": "LOAN_PAYMENTS",
+    "detailed": "LOAN_PAYMENTS_STUDENT_LOAN_PAYMENT",
+    "outflow": true,
+    "expected": "loan_payment"
+  },
+  {
+    "primary": "LOAN_PAYMENTS",
+    "detailed": "LOAN_PAYMENTS_OTHER_PAYMENT",
+    "outflow": true,
+    "expected": "loan_payment"
+  },
+  {
+    "primary": "LOAN_PAYMENTS",
+    "detailed": null,
+    "outflow": false,
+    "expected": "loan_payment"
+  },
+  {
+    "primary": "LOAN_PAYMENTS",
+    "detailed": "LOAN_PAYMENTS_CAR_PAYMENT",
+    "outflow": false,
+    "expected": "loan_payment"
+  },
+  {
+    "primary": "LOAN_PAYMENTS",
+    "detailed": "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT",
+    "outflow": false,
+    "expected": "card_payment"
+  },
+  {
+    "primary": "LOAN_PAYMENTS",
+    "detailed": "LOAN_PAYMENTS_PERSONAL_LOAN_PAYMENT",
+    "outflow": false,
+    "expected": "loan_payment"
+  },
+  {
+    "primary": "LOAN_PAYMENTS",
+    "detailed": "LOAN_PAYMENTS_MORTGAGE_PAYMENT",
+    "outflow": false,
+    "expected": "loan_payment"
+  },
+  {
+    "primary": "LOAN_PAYMENTS",
+    "detailed": "LOAN_PAYMENTS_STUDENT_LOAN_PAYMENT",
+    "outflow": false,
+    "expected": "loan_payment"
+  },
+  {
+    "primary": "LOAN_PAYMENTS",
+    "detailed": "LOAN_PAYMENTS_OTHER_PAYMENT",
+    "outflow": false,
+    "expected": "loan_payment"
+  },
+  {
+    "primary": "LOAN_DISBURSEMENTS",
+    "detailed": null,
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "LOAN_DISBURSEMENTS",
+    "detailed": "LOAN_DISBURSEMENTS_AUTO",
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "LOAN_DISBURSEMENTS",
+    "detailed": "LOAN_DISBURSEMENTS_MORTGAGE",
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "LOAN_DISBURSEMENTS",
+    "detailed": "LOAN_DISBURSEMENTS_PERSONAL",
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "LOAN_DISBURSEMENTS",
+    "detailed": "LOAN_DISBURSEMENTS_STUDENT",
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "LOAN_DISBURSEMENTS",
+    "detailed": "LOAN_DISBURSEMENTS_OTHER_DISBURSEMENT",
+    "outflow": true,
+    "expected": "transfer"
+  },
+  {
+    "primary": "LOAN_DISBURSEMENTS",
+    "detailed": null,
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "LOAN_DISBURSEMENTS",
+    "detailed": "LOAN_DISBURSEMENTS_AUTO",
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "LOAN_DISBURSEMENTS",
+    "detailed": "LOAN_DISBURSEMENTS_MORTGAGE",
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "LOAN_DISBURSEMENTS",
+    "detailed": "LOAN_DISBURSEMENTS_PERSONAL",
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "LOAN_DISBURSEMENTS",
+    "detailed": "LOAN_DISBURSEMENTS_STUDENT",
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "LOAN_DISBURSEMENTS",
+    "detailed": "LOAN_DISBURSEMENTS_OTHER_DISBURSEMENT",
+    "outflow": false,
+    "expected": "transfer"
+  },
+  {
+    "primary": "BANK_FEES",
+    "detailed": null,
+    "outflow": true,
+    "expected": "interest_fees"
+  },
+  {
+    "primary": "BANK_FEES",
+    "detailed": "BANK_FEES_ATM_FEES",
+    "outflow": true,
+    "expected": "interest_fees"
+  },
+  {
+    "primary": "BANK_FEES",
+    "detailed": "BANK_FEES_FOREIGN_TRANSACTION_FEES",
+    "outflow": true,
+    "expected": "interest_fees"
+  },
+  {
+    "primary": "BANK_FEES",
+    "detailed": "BANK_FEES_INSUFFICIENT_FUNDS",
+    "outflow": true,
+    "expected": "interest_fees"
+  },
+  {
+    "primary": "BANK_FEES",
+    "detailed": "BANK_FEES_INTEREST_CHARGE",
+    "outflow": true,
+    "expected": "interest_fees"
+  },
+  {
+    "primary": "BANK_FEES",
+    "detailed": "BANK_FEES_OVERDRAFT_FEES",
+    "outflow": true,
+    "expected": "interest_fees"
+  },
+  {
+    "primary": "BANK_FEES",
+    "detailed": "BANK_FEES_OTHER_BANK_FEES",
+    "outflow": true,
+    "expected": "interest_fees"
+  },
+  {
+    "primary": "BANK_FEES",
+    "detailed": null,
+    "outflow": false,
+    "expected": "interest_fees"
+  },
+  {
+    "primary": "BANK_FEES",
+    "detailed": "BANK_FEES_ATM_FEES",
+    "outflow": false,
+    "expected": "interest_fees"
+  },
+  {
+    "primary": "BANK_FEES",
+    "detailed": "BANK_FEES_FOREIGN_TRANSACTION_FEES",
+    "outflow": false,
+    "expected": "interest_fees"
+  },
+  {
+    "primary": "BANK_FEES",
+    "detailed": "BANK_FEES_INSUFFICIENT_FUNDS",
+    "outflow": false,
+    "expected": "interest_fees"
+  },
+  {
+    "primary": "BANK_FEES",
+    "detailed": "BANK_FEES_INTEREST_CHARGE",
+    "outflow": false,
+    "expected": "interest_fees"
+  },
+  {
+    "primary": "BANK_FEES",
+    "detailed": "BANK_FEES_OVERDRAFT_FEES",
+    "outflow": false,
+    "expected": "interest_fees"
+  },
+  {
+    "primary": "BANK_FEES",
+    "detailed": "BANK_FEES_OTHER_BANK_FEES",
+    "outflow": false,
+    "expected": "interest_fees"
+  },
+  {
+    "primary": "ENTERTAINMENT",
+    "detailed": null,
+    "outflow": true,
+    "expected": "entertainment"
+  },
+  {
+    "primary": "ENTERTAINMENT",
+    "detailed": "ENTERTAINMENT_CASINOS_AND_GAMBLING",
+    "outflow": true,
+    "expected": "entertainment"
+  },
+  {
+    "primary": "ENTERTAINMENT",
+    "detailed": "ENTERTAINMENT_MUSIC_AND_AUDIO",
+    "outflow": true,
+    "expected": "entertainment"
+  },
+  {
+    "primary": "ENTERTAINMENT",
+    "detailed": "ENTERTAINMENT_SPORTING_EVENTS_AMUSEMENT_PARKS_AND_MUSEUMS",
+    "outflow": true,
+    "expected": "entertainment"
+  },
+  {
+    "primary": "ENTERTAINMENT",
+    "detailed": "ENTERTAINMENT_TV_AND_MOVIES",
+    "outflow": true,
+    "expected": "entertainment"
+  },
+  {
+    "primary": "ENTERTAINMENT",
+    "detailed": "ENTERTAINMENT_VIDEO_GAMES",
+    "outflow": true,
+    "expected": "entertainment"
+  },
+  {
+    "primary": "ENTERTAINMENT",
+    "detailed": "ENTERTAINMENT_OTHER_ENTERTAINMENT",
+    "outflow": true,
+    "expected": "entertainment"
+  },
+  {
+    "primary": "ENTERTAINMENT",
+    "detailed": null,
+    "outflow": false,
+    "expected": "entertainment"
+  },
+  {
+    "primary": "ENTERTAINMENT",
+    "detailed": "ENTERTAINMENT_CASINOS_AND_GAMBLING",
+    "outflow": false,
+    "expected": "entertainment"
+  },
+  {
+    "primary": "ENTERTAINMENT",
+    "detailed": "ENTERTAINMENT_MUSIC_AND_AUDIO",
+    "outflow": false,
+    "expected": "entertainment"
+  },
+  {
+    "primary": "ENTERTAINMENT",
+    "detailed": "ENTERTAINMENT_SPORTING_EVENTS_AMUSEMENT_PARKS_AND_MUSEUMS",
+    "outflow": false,
+    "expected": "entertainment"
+  },
+  {
+    "primary": "ENTERTAINMENT",
+    "detailed": "ENTERTAINMENT_TV_AND_MOVIES",
+    "outflow": false,
+    "expected": "entertainment"
+  },
+  {
+    "primary": "ENTERTAINMENT",
+    "detailed": "ENTERTAINMENT_VIDEO_GAMES",
+    "outflow": false,
+    "expected": "entertainment"
+  },
+  {
+    "primary": "ENTERTAINMENT",
+    "detailed": "ENTERTAINMENT_OTHER_ENTERTAINMENT",
+    "outflow": false,
+    "expected": "entertainment"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": null,
+    "outflow": true,
+    "expected": "dining"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_BEER_WINE_AND_LIQUOR",
+    "outflow": true,
+    "expected": "dining"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_COFFEE",
+    "outflow": true,
+    "expected": "coffee"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_FAST_FOOD",
+    "outflow": true,
+    "expected": "dining"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_GROCERIES",
+    "outflow": true,
+    "expected": "groceries"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT",
+    "outflow": true,
+    "expected": "dining"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_VENDING_MACHINES",
+    "outflow": true,
+    "expected": "dining"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_OTHER_FOOD_AND_DRINK",
+    "outflow": true,
+    "expected": "dining"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": null,
+    "outflow": false,
+    "expected": "dining"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_BEER_WINE_AND_LIQUOR",
+    "outflow": false,
+    "expected": "dining"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_COFFEE",
+    "outflow": false,
+    "expected": "coffee"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_FAST_FOOD",
+    "outflow": false,
+    "expected": "dining"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_GROCERIES",
+    "outflow": false,
+    "expected": "groceries"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_RESTAURANT",
+    "outflow": false,
+    "expected": "dining"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_VENDING_MACHINES",
+    "outflow": false,
+    "expected": "dining"
+  },
+  {
+    "primary": "FOOD_AND_DRINK",
+    "detailed": "FOOD_AND_DRINK_OTHER_FOOD_AND_DRINK",
+    "outflow": false,
+    "expected": "dining"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": null,
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_BOOKSTORES_AND_NEWSSTANDS",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_CLOTHING_AND_ACCESSORIES",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_CONVENIENCE_STORES",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_DEPARTMENT_STORES",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_DISCOUNT_STORES",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_ELECTRONICS",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_GIFTS_AND_NOVELTIES",
+    "outflow": true,
+    "expected": "gifts"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_OFFICE_SUPPLIES",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_ONLINE_MARKETPLACES",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_PET_SUPPLIES",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_SPORTING_GOODS",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_SUPERSTORES",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_TOBACCO_AND_VAPE",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_OTHER_GENERAL_MERCHANDISE",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": null,
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_BOOKSTORES_AND_NEWSSTANDS",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_CLOTHING_AND_ACCESSORIES",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_CONVENIENCE_STORES",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_DEPARTMENT_STORES",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_DISCOUNT_STORES",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_ELECTRONICS",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_GIFTS_AND_NOVELTIES",
+    "outflow": false,
+    "expected": "gifts"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_OFFICE_SUPPLIES",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_ONLINE_MARKETPLACES",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_PET_SUPPLIES",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_SPORTING_GOODS",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_SUPERSTORES",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_TOBACCO_AND_VAPE",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "GENERAL_MERCHANDISE",
+    "detailed": "GENERAL_MERCHANDISE_OTHER_GENERAL_MERCHANDISE",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "HOME_IMPROVEMENT",
+    "detailed": null,
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "HOME_IMPROVEMENT",
+    "detailed": "HOME_IMPROVEMENT_FURNITURE",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "HOME_IMPROVEMENT",
+    "detailed": "HOME_IMPROVEMENT_HARDWARE",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "HOME_IMPROVEMENT",
+    "detailed": "HOME_IMPROVEMENT_REPAIR_AND_MAINTENANCE",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "HOME_IMPROVEMENT",
+    "detailed": "HOME_IMPROVEMENT_SECURITY",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "HOME_IMPROVEMENT",
+    "detailed": "HOME_IMPROVEMENT_OTHER_HOME_IMPROVEMENT",
+    "outflow": true,
+    "expected": "shopping"
+  },
+  {
+    "primary": "HOME_IMPROVEMENT",
+    "detailed": null,
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "HOME_IMPROVEMENT",
+    "detailed": "HOME_IMPROVEMENT_FURNITURE",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "HOME_IMPROVEMENT",
+    "detailed": "HOME_IMPROVEMENT_HARDWARE",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "HOME_IMPROVEMENT",
+    "detailed": "HOME_IMPROVEMENT_REPAIR_AND_MAINTENANCE",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "HOME_IMPROVEMENT",
+    "detailed": "HOME_IMPROVEMENT_SECURITY",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "HOME_IMPROVEMENT",
+    "detailed": "HOME_IMPROVEMENT_OTHER_HOME_IMPROVEMENT",
+    "outflow": false,
+    "expected": "shopping"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": null,
+    "outflow": true,
+    "expected": "health"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": "MEDICAL_DENTAL_CARE",
+    "outflow": true,
+    "expected": "health"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": "MEDICAL_EYE_CARE",
+    "outflow": true,
+    "expected": "health"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": "MEDICAL_NURSING_CARE",
+    "outflow": true,
+    "expected": "health"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": "MEDICAL_PHARMACIES_AND_SUPPLEMENTS",
+    "outflow": true,
+    "expected": "health"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": "MEDICAL_PRIMARY_CARE",
+    "outflow": true,
+    "expected": "health"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": "MEDICAL_VETERINARY_SERVICES",
+    "outflow": true,
+    "expected": "health"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": "MEDICAL_OTHER_MEDICAL",
+    "outflow": true,
+    "expected": "health"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": null,
+    "outflow": false,
+    "expected": "health"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": "MEDICAL_DENTAL_CARE",
+    "outflow": false,
+    "expected": "health"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": "MEDICAL_EYE_CARE",
+    "outflow": false,
+    "expected": "health"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": "MEDICAL_NURSING_CARE",
+    "outflow": false,
+    "expected": "health"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": "MEDICAL_PHARMACIES_AND_SUPPLEMENTS",
+    "outflow": false,
+    "expected": "health"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": "MEDICAL_PRIMARY_CARE",
+    "outflow": false,
+    "expected": "health"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": "MEDICAL_VETERINARY_SERVICES",
+    "outflow": false,
+    "expected": "health"
+  },
+  {
+    "primary": "MEDICAL",
+    "detailed": "MEDICAL_OTHER_MEDICAL",
+    "outflow": false,
+    "expected": "health"
+  },
+  {
+    "primary": "PERSONAL_CARE",
+    "detailed": null,
+    "outflow": true,
+    "expected": "personal_care"
+  },
+  {
+    "primary": "PERSONAL_CARE",
+    "detailed": "PERSONAL_CARE_GYMS_AND_FITNESS_CENTERS",
+    "outflow": true,
+    "expected": "personal_care"
+  },
+  {
+    "primary": "PERSONAL_CARE",
+    "detailed": "PERSONAL_CARE_HAIR_AND_BEAUTY",
+    "outflow": true,
+    "expected": "personal_care"
+  },
+  {
+    "primary": "PERSONAL_CARE",
+    "detailed": "PERSONAL_CARE_LAUNDRY_AND_DRY_CLEANING",
+    "outflow": true,
+    "expected": "personal_care"
+  },
+  {
+    "primary": "PERSONAL_CARE",
+    "detailed": "PERSONAL_CARE_OTHER_PERSONAL_CARE",
+    "outflow": true,
+    "expected": "personal_care"
+  },
+  {
+    "primary": "PERSONAL_CARE",
+    "detailed": null,
+    "outflow": false,
+    "expected": "personal_care"
+  },
+  {
+    "primary": "PERSONAL_CARE",
+    "detailed": "PERSONAL_CARE_GYMS_AND_FITNESS_CENTERS",
+    "outflow": false,
+    "expected": "personal_care"
+  },
+  {
+    "primary": "PERSONAL_CARE",
+    "detailed": "PERSONAL_CARE_HAIR_AND_BEAUTY",
+    "outflow": false,
+    "expected": "personal_care"
+  },
+  {
+    "primary": "PERSONAL_CARE",
+    "detailed": "PERSONAL_CARE_LAUNDRY_AND_DRY_CLEANING",
+    "outflow": false,
+    "expected": "personal_care"
+  },
+  {
+    "primary": "PERSONAL_CARE",
+    "detailed": "PERSONAL_CARE_OTHER_PERSONAL_CARE",
+    "outflow": false,
+    "expected": "personal_care"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": null,
+    "outflow": true,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_ACCOUNTING_AND_FINANCIAL_PLANNING",
+    "outflow": true,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_AUTOMOTIVE",
+    "outflow": true,
+    "expected": "car"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_CHILDCARE",
+    "outflow": true,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_CONSULTING_AND_LEGAL",
+    "outflow": true,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_EDUCATION",
+    "outflow": true,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_INSURANCE",
+    "outflow": true,
+    "expected": "insurance"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_POSTAGE_AND_SHIPPING",
+    "outflow": true,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_STORAGE",
+    "outflow": true,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_OTHER_GENERAL_SERVICES",
+    "outflow": true,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": null,
+    "outflow": false,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_ACCOUNTING_AND_FINANCIAL_PLANNING",
+    "outflow": false,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_AUTOMOTIVE",
+    "outflow": false,
+    "expected": "car"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_CHILDCARE",
+    "outflow": false,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_CONSULTING_AND_LEGAL",
+    "outflow": false,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_EDUCATION",
+    "outflow": false,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_INSURANCE",
+    "outflow": false,
+    "expected": "insurance"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_POSTAGE_AND_SHIPPING",
+    "outflow": false,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_STORAGE",
+    "outflow": false,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GENERAL_SERVICES",
+    "detailed": "GENERAL_SERVICES_OTHER_GENERAL_SERVICES",
+    "outflow": false,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GOVERNMENT_AND_NON_PROFIT",
+    "detailed": null,
+    "outflow": true,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GOVERNMENT_AND_NON_PROFIT",
+    "detailed": "GOVERNMENT_AND_NON_PROFIT_DONATIONS",
+    "outflow": true,
+    "expected": "gifts"
+  },
+  {
+    "primary": "GOVERNMENT_AND_NON_PROFIT",
+    "detailed": "GOVERNMENT_AND_NON_PROFIT_GOVERNMENT_DEPARTMENTS_AND_AGENCIES",
+    "outflow": true,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GOVERNMENT_AND_NON_PROFIT",
+    "detailed": "GOVERNMENT_AND_NON_PROFIT_TAX_PAYMENT",
+    "outflow": true,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GOVERNMENT_AND_NON_PROFIT",
+    "detailed": "GOVERNMENT_AND_NON_PROFIT_OTHER_GOVERNMENT_AND_NON_PROFIT",
+    "outflow": true,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GOVERNMENT_AND_NON_PROFIT",
+    "detailed": null,
+    "outflow": false,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GOVERNMENT_AND_NON_PROFIT",
+    "detailed": "GOVERNMENT_AND_NON_PROFIT_DONATIONS",
+    "outflow": false,
+    "expected": "gifts"
+  },
+  {
+    "primary": "GOVERNMENT_AND_NON_PROFIT",
+    "detailed": "GOVERNMENT_AND_NON_PROFIT_GOVERNMENT_DEPARTMENTS_AND_AGENCIES",
+    "outflow": false,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GOVERNMENT_AND_NON_PROFIT",
+    "detailed": "GOVERNMENT_AND_NON_PROFIT_TAX_PAYMENT",
+    "outflow": false,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "GOVERNMENT_AND_NON_PROFIT",
+    "detailed": "GOVERNMENT_AND_NON_PROFIT_OTHER_GOVERNMENT_AND_NON_PROFIT",
+    "outflow": false,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": null,
+    "outflow": true,
+    "expected": "car"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": "TRANSPORTATION_BIKES_AND_SCOOTERS",
+    "outflow": true,
+    "expected": "car"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": "TRANSPORTATION_GAS",
+    "outflow": true,
+    "expected": "gas"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": "TRANSPORTATION_PARKING",
+    "outflow": true,
+    "expected": "car"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": "TRANSPORTATION_PUBLIC_TRANSIT",
+    "outflow": true,
+    "expected": "car"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": "TRANSPORTATION_TAXIS_AND_RIDE_SHARES",
+    "outflow": true,
+    "expected": "car"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": "TRANSPORTATION_TOLLS",
+    "outflow": true,
+    "expected": "car"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": "TRANSPORTATION_OTHER_TRANSPORTATION",
+    "outflow": true,
+    "expected": "car"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": null,
+    "outflow": false,
+    "expected": "car"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": "TRANSPORTATION_BIKES_AND_SCOOTERS",
+    "outflow": false,
+    "expected": "car"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": "TRANSPORTATION_GAS",
+    "outflow": false,
+    "expected": "gas"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": "TRANSPORTATION_PARKING",
+    "outflow": false,
+    "expected": "car"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": "TRANSPORTATION_PUBLIC_TRANSIT",
+    "outflow": false,
+    "expected": "car"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": "TRANSPORTATION_TAXIS_AND_RIDE_SHARES",
+    "outflow": false,
+    "expected": "car"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": "TRANSPORTATION_TOLLS",
+    "outflow": false,
+    "expected": "car"
+  },
+  {
+    "primary": "TRANSPORTATION",
+    "detailed": "TRANSPORTATION_OTHER_TRANSPORTATION",
+    "outflow": false,
+    "expected": "car"
+  },
+  {
+    "primary": "TRAVEL",
+    "detailed": null,
+    "outflow": true,
+    "expected": "travel"
+  },
+  {
+    "primary": "TRAVEL",
+    "detailed": "TRAVEL_FLIGHTS",
+    "outflow": true,
+    "expected": "travel"
+  },
+  {
+    "primary": "TRAVEL",
+    "detailed": "TRAVEL_LODGING",
+    "outflow": true,
+    "expected": "travel"
+  },
+  {
+    "primary": "TRAVEL",
+    "detailed": "TRAVEL_RENTAL_CARS",
+    "outflow": true,
+    "expected": "travel"
+  },
+  {
+    "primary": "TRAVEL",
+    "detailed": "TRAVEL_OTHER_TRAVEL",
+    "outflow": true,
+    "expected": "travel"
+  },
+  {
+    "primary": "TRAVEL",
+    "detailed": null,
+    "outflow": false,
+    "expected": "travel"
+  },
+  {
+    "primary": "TRAVEL",
+    "detailed": "TRAVEL_FLIGHTS",
+    "outflow": false,
+    "expected": "travel"
+  },
+  {
+    "primary": "TRAVEL",
+    "detailed": "TRAVEL_LODGING",
+    "outflow": false,
+    "expected": "travel"
+  },
+  {
+    "primary": "TRAVEL",
+    "detailed": "TRAVEL_RENTAL_CARS",
+    "outflow": false,
+    "expected": "travel"
+  },
+  {
+    "primary": "TRAVEL",
+    "detailed": "TRAVEL_OTHER_TRAVEL",
+    "outflow": false,
+    "expected": "travel"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": null,
+    "outflow": true,
+    "expected": "utilities"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": "RENT_AND_UTILITIES_GAS_AND_ELECTRICITY",
+    "outflow": true,
+    "expected": "utilities"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": "RENT_AND_UTILITIES_INTERNET_AND_CABLE",
+    "outflow": true,
+    "expected": "phone_internet"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": "RENT_AND_UTILITIES_RENT",
+    "outflow": true,
+    "expected": "housing"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": "RENT_AND_UTILITIES_SEWAGE_AND_WASTE_MANAGEMENT",
+    "outflow": true,
+    "expected": "utilities"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": "RENT_AND_UTILITIES_TELEPHONE",
+    "outflow": true,
+    "expected": "phone_internet"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": "RENT_AND_UTILITIES_WATER",
+    "outflow": true,
+    "expected": "utilities"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": "RENT_AND_UTILITIES_OTHER_UTILITIES",
+    "outflow": true,
+    "expected": "utilities"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": null,
+    "outflow": false,
+    "expected": "utilities"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": "RENT_AND_UTILITIES_GAS_AND_ELECTRICITY",
+    "outflow": false,
+    "expected": "utilities"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": "RENT_AND_UTILITIES_INTERNET_AND_CABLE",
+    "outflow": false,
+    "expected": "phone_internet"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": "RENT_AND_UTILITIES_RENT",
+    "outflow": false,
+    "expected": "housing"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": "RENT_AND_UTILITIES_SEWAGE_AND_WASTE_MANAGEMENT",
+    "outflow": false,
+    "expected": "utilities"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": "RENT_AND_UTILITIES_TELEPHONE",
+    "outflow": false,
+    "expected": "phone_internet"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": "RENT_AND_UTILITIES_WATER",
+    "outflow": false,
+    "expected": "utilities"
+  },
+  {
+    "primary": "RENT_AND_UTILITIES",
+    "detailed": "RENT_AND_UTILITIES_OTHER_UTILITIES",
+    "outflow": false,
+    "expected": "utilities"
+  },
+  {
+    "primary": "OTHER",
+    "detailed": null,
+    "outflow": true,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "OTHER",
+    "detailed": "OTHER_OTHER",
+    "outflow": true,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": "OTHER",
+    "detailed": null,
+    "outflow": false,
+    "expected": "other_income"
+  },
+  {
+    "primary": "OTHER",
+    "detailed": "OTHER_OTHER",
+    "outflow": false,
+    "expected": "other_income"
+  },
+  {
+    "primary": null,
+    "detailed": null,
+    "outflow": true,
+    "expected": "uncategorized"
+  },
+  {
+    "primary": null,
+    "detailed": null,
+    "outflow": false,
+    "expected": "other_income"
+  }
+]

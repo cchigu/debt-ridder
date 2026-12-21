@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../logic/default_categories.dart';
 import '../models/account.dart';
+import '../models/budget.dart';
 import '../models/category.dart';
 import '../models/connection.dart';
 import '../models/income_override.dart';
@@ -49,6 +50,17 @@ abstract class FinanceRepository {
   /// Saves a correction, or deletes it when it changes nothing.
   Future<void> saveIncomeOverride(IncomeOverride o);
 
+  /// Budgets, by category id.
+  Stream<Map<String, Budget>> watchBudgets();
+  Future<void> saveBudget(Budget budget);
+  Future<void> deleteBudget(String categoryId);
+
+  Stream<UserPrefs> watchPrefs();
+  Future<void> savePrefs(UserPrefs prefs);
+
+  /// Remembers this phone's notification address, for budget alerts.
+  Future<void> saveDevice(String token);
+
   /// A new, unused document id.
   String newId();
 }
@@ -88,7 +100,12 @@ class MemoryRepository implements FinanceRepository {
     List<Rule> rules = const [],
     List<TxnEdit> edits = const [],
     List<IncomeOverride> incomeOverrides = const [],
+    List<Budget> budgets = const [],
+    this.prefs = const UserPrefs(),
   }) {
+    for (final b in budgets) {
+      _budgets[b.categoryId] = b;
+    }
     for (final o in incomeOverrides) {
       _income[o.key] = o;
     }
@@ -110,6 +127,11 @@ class MemoryRepository implements FinanceRepository {
   final List<Connection> connections;
   final _accounts = <String, Account>{};
   final _categories = <String, Category>{};
+  final _budgets = <String, Budget>{};
+  final _budgetsCtl = StreamController<Map<String, Budget>>.broadcast();
+  final _prefsCtl = StreamController<UserPrefs>.broadcast();
+  UserPrefs prefs;
+  final devices = <String>[];
   final _income = <String, IncomeOverride>{};
   final _incomeCtl = StreamController<Map<String, IncomeOverride>>.broadcast();
   final _rules = <String, Rule>{};
@@ -218,6 +240,41 @@ class MemoryRepository implements FinanceRepository {
     }
     _editsCtl.add(edits);
   }
+
+  Map<String, Budget> get budgets => Map.of(_budgets);
+
+  @override
+  Stream<Map<String, Budget>> watchBudgets() async* {
+    yield budgets;
+    yield* _budgetsCtl.stream;
+  }
+
+  @override
+  Future<void> saveBudget(Budget budget) async {
+    _budgets[budget.categoryId] = budget;
+    _budgetsCtl.add(budgets);
+  }
+
+  @override
+  Future<void> deleteBudget(String categoryId) async {
+    _budgets.remove(categoryId);
+    _budgetsCtl.add(budgets);
+  }
+
+  @override
+  Stream<UserPrefs> watchPrefs() async* {
+    yield prefs;
+    yield* _prefsCtl.stream;
+  }
+
+  @override
+  Future<void> savePrefs(UserPrefs p) async {
+    prefs = p;
+    _prefsCtl.add(p);
+  }
+
+  @override
+  Future<void> saveDevice(String token) async => devices.add(token);
 
   Map<String, IncomeOverride> get incomeOverrides => Map.of(_income);
 

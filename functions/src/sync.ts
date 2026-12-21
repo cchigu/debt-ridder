@@ -1,8 +1,10 @@
 // Copies one Plaid Item (one bank login) into the owner's Firestore data.
 import { FieldValue, getFirestore, type DocumentReference, type WriteBatch } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
+
 import type { Plaid } from "plaid";
 
+import { checkBudgets } from "./budgets";
 import { indexLiabilities, mapAccount, mapTransaction, type LiabilityIndex } from "./mapping";
 import { describePlaidError, plaid, plaidErrorCode } from "./plaid";
 
@@ -103,11 +105,15 @@ async function syncOnce(itemId: string, item: SecretItem, parts: SyncParts): Pro
   const { uid, accessToken } = item;
   try {
     if (parts.accounts || parts.liabilities) await syncAccounts(uid, itemId, item.institutionName, accessToken);
-    if (parts.transactions) await syncTransactions(uid, itemId, item);
+    const changed = parts.transactions ? await syncTransactions(uid, itemId, item) : 0;
     await userItemRef(uid, itemId).set(
       { status: "ok", errorCode: null, errorMessage: null, lastSyncedAt: Date.now() },
       { merge: true },
     );
+    if (changed > 0) {
+      // Never let an alert problem mark the bank connection as broken.
+      await checkBudgets(uid).catch((e) => logger.warn("budget alerts failed", { uid, error: String(e) }));
+    }
   } catch (e) {
     const code = plaidErrorCode(e);
     logger.warn("sync failed", { itemId, error: describePlaidError(e) });
@@ -174,7 +180,8 @@ async function writeAccounts(
 }
 
 /** New, changed and removed transactions since the saved cursor. */
-async function syncTransactions(uid: string, itemId: string, item: SecretItem) {
+/** Returns how many transactions were added, changed or removed. */
+async function syncTransactions(uid: string, itemId: string, item: SecretItem): Promise<number> {
   const client = plaid();
   const startCursor = item.cursor;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -223,7 +230,7 @@ async function syncTransactions(uid: string, itemId: string, item: SecretItem) {
       { merge: true },
     );
     logger.info("transactions synced", { itemId, added: added.length, modified: modified.length, removed: removed.length });
-    return;
+    return added.length + modified.length + removed.length;
   }
   throw new Error("Transactions kept changing during sync; will retry on the next update.");
 }

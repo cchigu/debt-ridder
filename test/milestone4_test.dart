@@ -107,7 +107,8 @@ void main() {
       final r = MonthlyReport.of(cz(), txns, today);
       expect(r.spentIn(Month(2026, 11)), 39000 + 5000);
       expect(r.incomeIn(Month(2026, 11)), 200000);
-      expect(r.categoryIds, isNot(contains('card_payment')));
+      // Card payments are tracked (for budgets) but aren't spending.
+      expect(r.inMonth('card_payment', Month(2026, 11)), 50000);
       expect(r.stats('paycheck').lastMonthCents, 200000);
       expect(r.recentMonths(6), [Month(2026, 8), Month(2026, 9), Month(2026, 10), Month(2026, 11), Month(2026, 12)]);
     });
@@ -262,7 +263,7 @@ void main() {
         ...[for (final d in biweekly(8)) pay(d, 200000)],
       ],
     );
-    await pump(tester, repo, SpendingScreen(today: today));
+    await pump(tester, repo, SpendingScreen(today: today, initialTab: 1));
 
     expect(find.text('Income vs spending'), findsOneWidget);
     expect(find.textContaining('Expected income'), findsOneWidget);
@@ -279,7 +280,13 @@ void main() {
     await tester.tap(find.text('Last 3 months'));
     await tester.pumpAndSettle();
     expect(inRow('groceries', r'$900.00'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('cat_dining')),
+      200,
+      scrollable: find.byType(Scrollable).at(1),
+    );
     expect(inRow('dining', r'$50.00'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Monthly average'), -200, scrollable: find.byType(Scrollable).at(1));
     await tester.tap(find.text('Monthly average'));
     await tester.pumpAndSettle();
     expect(inRow('groceries', r'$300.00'), findsOneWidget);
