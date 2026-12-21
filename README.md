@@ -25,7 +25,7 @@ A personal finance app for Android (Samsung S23 Ultra) that pulls every card, lo
 - [x] **9. Reports & monthly review** — spending trends, income-to-spending flow chart, debt-free countdown, CSV export.
 - [x] **10. Polish** — home-screen widget (safe-to-spend + next bill), fingerprint lock, app icon.
 - [x] **11. Credit score & consolidation** — monthly credit score entry (reminder on a chosen day; read from a shared screenshot on the phone) with history next to credit used; balance-transfer and consolidation-loan calculator compared with the current plan (fees, promo end, interest, debt-free date).
-- [ ] **12. Go live** — Plaid Production: link the real banks and cards once (10 lifetime slots), check balances, APRs, due dates and categories against the bank apps.
+- [x] **12. Go live** — Plaid Production: link the real banks and cards once (10 lifetime slots), check balances, APRs, due dates and categories against the bank apps.
 
 ## Rules for this project
 
