@@ -127,6 +127,8 @@ export function mapAccount(
       // Plaid says a promo rate exists but not when it ends; the person adds
       // the end date in the app.
       put("promoApr", special?.apr_percentage);
+      // How much of the balance is on the promo rate (e.g. a balance transfer).
+      put("promoBalanceCents", optCents(special?.balance_subject_to_apr));
       put("minPaymentCents", optCents(c.minimum_payment_amount));
       put("dueDay", dayOfMonth(c.next_payment_due_date));
       put("statementCloseDay", dayOfMonth(c.last_statement_issue_date));

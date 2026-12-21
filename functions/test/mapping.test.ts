@@ -77,7 +77,7 @@ describe("mapAccount", () => {
       credit: [
         {
           account_id: "card1",
-          aprs: [apr("balance_transfer_apr", 15.24), apr("cash_apr", 28.45), apr("purchase_apr", 12.5), apr("special", 0)],
+          aprs: [apr("balance_transfer_apr", 15.24), apr("cash_apr", 28.45), apr("purchase_apr", 12.5), { ...apr("special", 0), balance_subject_to_apr: 1500.5 }],
           is_overdue: false,
           last_payment_amount: 168.25,
           last_payment_date: "2026-12-01",
@@ -97,6 +97,7 @@ describe("mapAccount", () => {
       creditLimitCents: 700000,
       apr: 12.5,
       promoApr: 0,
+      promoBalanceCents: 150050,
       minPaymentCents: 2000,
       dueDay: 28,
       statementCloseDay: 3,
@@ -104,7 +105,7 @@ describe("mapAccount", () => {
       nextPaymentDueDate: "2027-01-28",
       isOverdue: false,
     });
-    expect(m.plaidFields).toEqual(["apr", "balanceCents", "creditLimitCents", "dueDay", "minPaymentCents", "promoApr", "statementCloseDay"]);
+    expect(m.plaidFields).toEqual(["apr", "balanceCents", "creditLimitCents", "dueDay", "minPaymentCents", "promoApr", "promoBalanceCents", "statementCloseDay"]);
     // Plaid never sends a promo end date or deferred-interest flag.
     expect(m.fields).not.toHaveProperty("promoEnds");
     expect(m.fields).not.toHaveProperty("deferredInterest");

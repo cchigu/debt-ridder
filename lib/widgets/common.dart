@@ -103,3 +103,31 @@ String percent(double share) => '${(share * 100).round()}%';
 /// Shows a message at the bottom of the screen.
 void toast(BuildContext context, String message) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+
+/// A dialog that owns its text fields' controllers, so they live exactly as
+/// long as the dialog (including its closing animation).
+class FieldsDialog extends StatefulWidget {
+  const FieldsDialog({super.key, required this.initial, required this.builder});
+
+  /// Starting text, one per field.
+  final List<String> initial;
+  final Widget Function(BuildContext context, List<TextEditingController> fields) builder;
+
+  @override
+  State<FieldsDialog> createState() => _FieldsDialogState();
+}
+
+class _FieldsDialogState extends State<FieldsDialog> {
+  late final _fields = [for (final t in widget.initial) TextEditingController(text: t)];
+
+  @override
+  void dispose() {
+    for (final c in _fields) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _fields);
+}

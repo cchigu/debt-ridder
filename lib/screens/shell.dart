@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../data/settings.dart';
 import '../services/auth.dart';
+import '../widgets/common.dart';
 import 'accounts_screen.dart';
 import 'activity_screen.dart';
+import 'debt_plan_screen.dart';
 import 'home_screen.dart';
 import 'settings_screen.dart';
 import 'spending_screen.dart';
@@ -22,17 +24,29 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int _tab = 0;
 
+  void _openSettings() {
+    final data = AppScope.of(context);
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AppScope(
+          data: data,
+          child: SettingsScreen(auth: widget.auth, settings: widget.settings),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
         index: _tab,
         children: [
-          const HomeScreen(),
+          HomeScreen(onOpenPlan: () => setState(() => _tab = 2), onOpenSettings: _openSettings),
           const ActivityScreen(),
-          const AccountsScreen(),
+          const DebtPlanScreen(),
           const SpendingScreen(),
-          SettingsScreen(auth: widget.auth, settings: widget.settings),
+          const AccountsScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -50,9 +64,9 @@ class _ShellState extends State<Shell> {
             label: 'Activity',
           ),
           NavigationDestination(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: Icon(Icons.account_balance_wallet),
-            label: 'Accounts',
+            icon: Icon(Icons.trending_down),
+            selectedIcon: Icon(Icons.trending_down),
+            label: 'Plan',
           ),
           NavigationDestination(
             icon: Icon(Icons.pie_chart_outline),
@@ -60,9 +74,9 @@ class _ShellState extends State<Shell> {
             label: 'Spending',
           ),
           NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Settings',
+            icon: Icon(Icons.account_balance_wallet_outlined),
+            selectedIcon: Icon(Icons.account_balance_wallet),
+            label: 'Accounts',
           ),
         ],
       ),

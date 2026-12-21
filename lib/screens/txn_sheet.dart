@@ -219,27 +219,28 @@ class TxnSheet extends StatelessWidget {
   }
 
   Future<void> _rename(BuildContext context, CategorizedTxn ct) async {
-    final controller = TextEditingController(text: ct.title);
     final name = await showDialog<String>(
       context: context,
-      builder: (d) => AlertDialog(
-        title: const Text('Rename'),
-        content: TextField(
-          key: const Key('renameField'),
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(helperText: 'The bank calls it "${ct.txn.name}"'),
+      builder: (_) => FieldsDialog(
+        initial: [ct.title],
+        builder: (d, f) => AlertDialog(
+          title: const Text('Rename'),
+          content: TextField(
+            key: const Key('renameField'),
+            controller: f[0],
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(helperText: 'The bank calls it "${ct.txn.name}"'),
+          ),
+          actions: [
+            if (ct.edit?.rename != null)
+              TextButton(onPressed: () => Navigator.pop(d, ''), child: const Text('Use bank\'s name')),
+            TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(d, f[0].text.trim()), child: const Text('Save')),
+          ],
         ),
-        actions: [
-          if (ct.edit?.rename != null)
-            TextButton(onPressed: () => Navigator.pop(d, ''), child: const Text('Use bank\'s name')),
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(d, controller.text.trim()), child: const Text('Save')),
-        ],
       ),
     );
-    controller.dispose();
     if (name == null || !context.mounted) return;
     _save(context, name.isEmpty ? _edit(ct).copyWith(clearRename: true) : _edit(ct).copyWith(rename: name));
   }

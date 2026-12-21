@@ -16,10 +16,14 @@ import 'spending_screen.dart';
 
 /// Where things stand: debt, cash, credit use and what's due next.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, this.today});
+  const HomeScreen({super.key, this.today, this.onOpenPlan, this.onOpenSettings});
 
   /// For tests; the real date otherwise.
   final DateTime? today;
+
+  /// Switches to the Plan tab.
+  final VoidCallback? onOpenPlan;
+  final VoidCallback? onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -28,24 +32,31 @@ class HomeScreen extends StatelessWidget {
     final now = today ?? DateTime.now();
     final active = accounts?.where((a) => !a.archived).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Debt Ridder')),
+      appBar: AppBar(
+        title: const Text('Debt Ridder'),
+        actions: [
+          if (onOpenSettings != null)
+            IconButton(tooltip: 'Settings', icon: const Icon(Icons.settings_outlined), onPressed: onOpenSettings),
+        ],
+      ),
       body: data.error != null && accounts == null
           ? _Message('Couldn\'t load your accounts.\n${data.error}')
           : active == null
           ? const Center(child: CircularProgressIndicator())
           : active.isEmpty
           ? const _Empty()
-          : _Overview(summary: Summary.of(active, now), today: now, data: data),
+          : _Overview(summary: Summary.of(active, now), today: now, data: data, onOpenPlan: onOpenPlan),
     );
   }
 }
 
 class _Overview extends StatelessWidget {
-  const _Overview({required this.summary, required this.today, required this.data});
+  const _Overview({required this.summary, required this.today, required this.data, this.onOpenPlan});
 
   final Summary summary;
   final DateTime today;
   final FinanceData data;
+  final VoidCallback? onOpenPlan;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +113,7 @@ class _Overview extends StatelessWidget {
             ),
           ),
         ),
+        if (s.debtCents > 0) ...[const SizedBox(height: 12), _PlanCard(data: data, today: today, onTap: onOpenPlan)],
         const SizedBox(height: 12),
         Row(
           children: [
@@ -263,6 +275,47 @@ class _SafeToSpendCard extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// This month's debt payments and the payoff date.
+class _PlanCard extends StatelessWidget {
+  const _PlanCard({required this.data, required this.today, this.onTap});
+
+  final FinanceData data;
+  final DateTime today;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final plan = data.debtPlan(today);
+    if (plan.isEmpty) return const SizedBox.shrink();
+    final next = plan.rows.where((r) => !r.done && r.plannedCents > 0).firstOrNull;
+    final free = plan.plan.debtFree;
+    return Card(
+      key: const Key('homePlan'),
+      child: ListTile(
+        onTap: onTap,
+        leading: const Icon(Icons.trending_down),
+        title: Text(
+          plan.leftThisMonthCents == 0
+              ? 'This month\'s debt payments are done'
+              : 'Pay ${formatCents(plan.leftThisMonthCents, showCents: false)} toward debt this month',
+        ),
+        subtitle: Text(
+          [
+            if (next != null)
+              'Next: ${next.account.name} ${formatCents(next.leftCents, showCents: false)}'
+                  '${(next.payBy ?? next.due) == null ? '' : ' by ${DateFormat('MMM d').format((next.payBy ?? next.due)!)}'}',
+            free == null ? 'Not on track to pay off yet' : 'Debt-free by ${DateFormat('MMMM y').format(free.start)}',
+          ].join('\n'),
+          style: TextStyle(color: free == null ? scheme.negative : null),
+        ),
+        trailing: const Icon(Icons.chevron_right),
       ),
     );
   }

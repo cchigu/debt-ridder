@@ -11,7 +11,7 @@ A personal finance app for Android (Samsung S23 Ultra) that pulls every card, lo
 - [x] **3. Categories & rules** — auto-categorization, custom rename/recategorize rules, split transactions, card payments and transfers excluded so nothing is double counted.
 - [x] **4. Income** — paycheck detection, income sources and pay schedule, income vs. spending per month.
 - [x] **5. Budgets** — monthly limit per category, optional rollover, alerts at 80% / 100%, "safe to spend until next payday", optional give-every-dollar-a-job mode.
-- [ ] **6. Debt optimizer** — monthly payment plan per card and loan:
+- [x] **6. Debt optimizer** — monthly payment plan per card and loan:
   - all minimums first (no late fees or penalty APR)
   - 0% promo balances cleared before expiry; deferred-interest promos first
   - extra money to highest APR (avalanche), with a snowball comparison

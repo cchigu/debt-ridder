@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show ChangeNotifier;
 import '../models/account.dart';
 import '../models/category.dart';
 import '../logic/categorize.dart';
+import '../logic/debt_plan.dart';
 import '../logic/income.dart';
 import '../logic/monthly.dart';
 import '../models/budget.dart';
@@ -113,6 +114,15 @@ class FinanceData extends ChangeNotifier {
 
   /// Month-by-month spending and income as of [today].
   MonthlyReport report(DateTime today) => MonthlyReport.of(categorizer, transactions ?? const [], today);
+
+  /// What to pay on each card and loan, and the payoff plan, as of [today].
+  DebtPlan debtPlan(DateTime today) => DebtPlan.of(
+    accounts: accounts ?? const [],
+    txns: transactions ?? const [],
+    cz: categorizer,
+    prefs: prefs,
+    today: today,
+  );
 
   /// Income sources and the pay schedule as of [today].
   IncomePlan income(DateTime today) =>

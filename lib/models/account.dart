@@ -42,6 +42,8 @@ class Account {
     this.promoApr,
     this.promoEnds,
     this.deferredInterest = false,
+    this.promoBalanceCents,
+    this.prepaymentPenalty = false,
     this.source = AccountSource.manual,
     this.archived = false,
     this.updatedAt,
@@ -49,6 +51,10 @@ class Account {
     this.plaidFields = const {},
     this.availableCents,
     this.lastStatementBalanceCents,
+    this.hasPrepaymentPenalty,
+    this.lastPaymentCents,
+    this.lastPaymentDate,
+    this.isOverdue = false,
   });
 
   final String id;
@@ -86,6 +92,12 @@ class Account {
   /// Cards only: the promo charges all back interest if not paid off in time.
   final bool deferredInterest;
 
+  /// Part of the balance on the promo rate; null = all of it.
+  final int? promoBalanceCents;
+
+  /// Set by the person on a loan: paying early costs a fee.
+  final bool prepaymentPenalty;
+
   final AccountSource source;
   final bool archived;
   final DateTime? updatedAt;
@@ -104,6 +116,16 @@ class Account {
 
   /// Cards: the last statement's balance. Paying this avoids interest.
   final int? lastStatementBalanceCents;
+
+  /// From the bank (read-only): mortgage prepayment penalty, last payment,
+  /// and whether a payment is late.
+  final bool? hasPrepaymentPenalty;
+  final int? lastPaymentCents;
+  final DateTime? lastPaymentDate;
+  final bool isOverdue;
+
+  /// Paying more than the minimum would cost a fee.
+  bool get hasPenalty => hasPrepaymentPenalty ?? prepaymentPenalty;
 
   bool get isLinked => source == AccountSource.plaid;
   bool fromBank(String field) => plaidFields.contains(field);
@@ -145,6 +167,8 @@ class Account {
     promoApr: promoApr,
     promoEnds: promoEnds,
     deferredInterest: deferredInterest,
+    promoBalanceCents: promoBalanceCents,
+    prepaymentPenalty: prepaymentPenalty,
     source: source,
     archived: archived ?? this.archived,
     updatedAt: updatedAt,
@@ -152,6 +176,10 @@ class Account {
     plaidFields: plaidFields,
     availableCents: availableCents,
     lastStatementBalanceCents: lastStatementBalanceCents,
+    hasPrepaymentPenalty: hasPrepaymentPenalty,
+    lastPaymentCents: lastPaymentCents,
+    lastPaymentDate: lastPaymentDate,
+    isOverdue: isOverdue,
   );
 
   /// What the app writes, merged into the document so the server's own
@@ -170,6 +198,8 @@ class Account {
     'promoApr': promoApr,
     'promoEnds': promoEnds == null ? null : _dateKey(promoEnds!),
     'deferredInterest': deferredInterest,
+    'promoBalanceCents': promoBalanceCents,
+    'prepaymentPenalty': prepaymentPenalty,
     'source': source.name,
     'archived': archived,
     'updatedAt': updatedAt?.millisecondsSinceEpoch,
@@ -190,6 +220,8 @@ class Account {
     promoApr: _double(m['promoApr']),
     promoEnds: _parseDateKey(m['promoEnds'] as String?),
     deferredInterest: (m['deferredInterest'] as bool?) ?? false,
+    promoBalanceCents: _int(m['promoBalanceCents']),
+    prepaymentPenalty: (m['prepaymentPenalty'] as bool?) ?? false,
     source: m['source'] == 'plaid' ? AccountSource.plaid : AccountSource.manual,
     archived: (m['archived'] as bool?) ?? false,
     updatedAt: _int(m['updatedAt']) == null ? null : DateTime.fromMillisecondsSinceEpoch(_int(m['updatedAt'])!),
@@ -197,6 +229,10 @@ class Account {
     plaidFields: {for (final f in (m['plaidFields'] as List?) ?? const []) f as String},
     availableCents: _int(m['availableCents']),
     lastStatementBalanceCents: _int(m['lastStatementBalanceCents']),
+    hasPrepaymentPenalty: m['hasPrepaymentPenalty'] as bool?,
+    lastPaymentCents: _int(m['lastPaymentCents']),
+    lastPaymentDate: _parseDateKey(m['lastPaymentDate'] as String?),
+    isOverdue: (m['isOverdue'] as bool?) ?? false,
   );
 }
 

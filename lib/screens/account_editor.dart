@@ -35,10 +35,21 @@ class AccountEditor extends StatefulWidget {
 class _AccountEditorState extends State<AccountEditor> {
   final _form = GlobalKey<FormState>();
   late AccountType _type;
-  late final TextEditingController _name, _institution, _mask, _balance, _limit, _apr, _min, _due, _close, _promoApr;
+  late final TextEditingController _name,
+      _institution,
+      _mask,
+      _balance,
+      _limit,
+      _apr,
+      _min,
+      _due,
+      _close,
+      _promoApr,
+      _promoBalance;
   late bool _hasPromo;
   DateTime? _promoEnds;
   late bool _deferred;
+  late bool _penalty;
   late bool _archived;
   bool _showPromoDateError = false;
 
@@ -62,12 +73,26 @@ class _AccountEditorState extends State<AccountEditor> {
     _promoApr = TextEditingController(text: a?.promoApr == null ? '0' : _trimNum(a!.promoApr!));
     _promoEnds = a?.promoEnds;
     _deferred = a?.deferredInterest ?? false;
+    _promoBalance = TextEditingController(text: centsToInput(a?.promoBalanceCents));
+    _penalty = a?.hasPenalty ?? false;
     _archived = a?.archived ?? false;
   }
 
   @override
   void dispose() {
-    for (final c in [_name, _institution, _mask, _balance, _limit, _apr, _min, _due, _close, _promoApr]) {
+    for (final c in [
+      _name,
+      _institution,
+      _mask,
+      _balance,
+      _limit,
+      _apr,
+      _min,
+      _due,
+      _close,
+      _promoApr,
+      _promoBalance,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -104,6 +129,8 @@ class _AccountEditorState extends State<AccountEditor> {
       promoApr: _isCard && _hasPromo ? parseApr(_promoApr.text) : null,
       promoEnds: _isCard && _hasPromo ? _promoEnds : null,
       deferredInterest: _isCard && _hasPromo && _deferred,
+      promoBalanceCents: _isCard && _hasPromo ? optCents(_promoBalance) : null,
+      prepaymentPenalty: _type.kind == AccountKind.loan && _penalty,
       source: widget.account?.source ?? AccountSource.manual,
       archived: _archived,
     );
@@ -333,6 +360,13 @@ class _AccountEditorState extends State<AccountEditor> {
                     ),
                   ],
                 ),
+                _AmountField(
+                  key: const Key('promoBalance'),
+                  controller: _promoBalance,
+                  label: 'Balance on the promo rate (optional)',
+                  helper: 'Leave blank if the whole balance is on the promo rate',
+                  enabled: !_locked('promoBalanceCents'),
+                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Deferred interest'),
@@ -345,6 +379,19 @@ class _AccountEditorState extends State<AccountEditor> {
                 ),
               ],
             ],
+            if (_type.kind == AccountKind.loan)
+              SwitchListTile(
+                key: const Key('penalty'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Prepayment penalty'),
+                subtitle: Text(
+                  widget.account?.hasPrepaymentPenalty != null
+                      ? 'From the bank. The debt plan won\'t put extra money here.'
+                      : 'Paying it off early costs a fee. The debt plan won\'t put extra money here.',
+                ),
+                value: _penalty,
+                onChanged: widget.account?.hasPrepaymentPenalty != null ? null : (v) => setState(() => _penalty = v),
+              ),
             if (_editing) ...[
               const Divider(height: 32),
               SwitchListTile(
@@ -373,10 +420,12 @@ class _AmountField extends StatelessWidget {
     this.allowNegative = false,
     this.positive = false,
     this.enabled = true,
+    this.helper,
   });
 
   final TextEditingController controller;
   final String label;
+  final String? helper;
   final bool required;
   final bool allowNegative;
   final bool enabled;
@@ -389,7 +438,7 @@ class _AmountField extends StatelessWidget {
     controller: controller,
     enabled: enabled,
     keyboardType: TextInputType.numberWithOptions(decimal: true, signed: allowNegative),
-    decoration: InputDecoration(labelText: label, prefixText: r'$ '),
+    decoration: InputDecoration(labelText: label, prefixText: r'$ ', helperText: helper),
     validator: (v) {
       final text = v?.trim() ?? '';
       if (text.isEmpty) return required ? 'Enter an amount' : null;

@@ -1,4 +1,5 @@
 import '../logic/monthly.dart';
+import '../logic/payoff.dart';
 
 /// A monthly limit for one category, stored at
 /// users/{uid}/budgets/{categoryId}.
@@ -52,7 +53,15 @@ Month? parseMonth(String? s) {
 /// Choices saved with the account (users/{uid}.prefs), so they reach the
 /// server too.
 class UserPrefs {
-  const UserPrefs({this.everyDollar = false, this.budgetAlerts = false, this.utcOffsetMinutes});
+  const UserPrefs({
+    this.everyDollar = false,
+    this.budgetAlerts = false,
+    this.utcOffsetMinutes,
+    this.debtMonthlyCents,
+    this.debtStrategy = Strategy.avalanche,
+    this.creditScoreMode = false,
+    this.windfalls = const [],
+  });
 
   /// Give every dollar a job: budget all expected income.
   final bool everyDollar;
@@ -63,21 +72,51 @@ class UserPrefs {
   /// The phone's time zone, so the server knows when a month starts.
   final int? utcOffsetMinutes;
 
-  UserPrefs copyWith({bool? everyDollar, bool? budgetAlerts, int? utcOffsetMinutes}) => UserPrefs(
+  /// What the person puts toward debt each month; null = the minimums.
+  final int? debtMonthlyCents;
+  final Strategy debtStrategy;
+
+  /// Pay cards down to 30% of their limit before the statement closes.
+  final bool creditScoreMode;
+
+  /// One-time extra payments planned for later months.
+  final List<Windfall> windfalls;
+
+  UserPrefs copyWith({
+    bool? everyDollar,
+    bool? budgetAlerts,
+    int? utcOffsetMinutes,
+    int? debtMonthlyCents,
+    Strategy? debtStrategy,
+    bool? creditScoreMode,
+    List<Windfall>? windfalls,
+  }) => UserPrefs(
     everyDollar: everyDollar ?? this.everyDollar,
     budgetAlerts: budgetAlerts ?? this.budgetAlerts,
     utcOffsetMinutes: utcOffsetMinutes ?? this.utcOffsetMinutes,
+    debtMonthlyCents: debtMonthlyCents ?? this.debtMonthlyCents,
+    debtStrategy: debtStrategy ?? this.debtStrategy,
+    creditScoreMode: creditScoreMode ?? this.creditScoreMode,
+    windfalls: windfalls ?? this.windfalls,
   );
 
   Map<String, Object?> toMap() => {
     'everyDollar': everyDollar,
     'budgetAlerts': budgetAlerts,
     'utcOffsetMinutes': utcOffsetMinutes,
+    'debtMonthlyCents': debtMonthlyCents,
+    'debtStrategy': debtStrategy.name,
+    'creditScoreMode': creditScoreMode,
+    'windfalls': [for (final w in windfalls) w.toMap()],
   };
 
   factory UserPrefs.fromMap(Map<String, Object?>? m) => UserPrefs(
     everyDollar: (m?['everyDollar'] as bool?) ?? false,
     budgetAlerts: (m?['budgetAlerts'] as bool?) ?? false,
     utcOffsetMinutes: (m?['utcOffsetMinutes'] as num?)?.toInt(),
+    debtMonthlyCents: (m?['debtMonthlyCents'] as num?)?.toInt(),
+    debtStrategy: Strategy.fromName(m?['debtStrategy'] as String?),
+    creditScoreMode: (m?['creditScoreMode'] as bool?) ?? false,
+    windfalls: [for (final w in (m?['windfalls'] as List?) ?? const []) ?Windfall.fromMap(w)],
   );
 }
