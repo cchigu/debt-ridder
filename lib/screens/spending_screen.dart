@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/category_picker.dart';
 import '../widgets/common.dart';
 import 'activity_screen.dart';
+import 'bills_screen.dart';
 import 'budget_screen.dart';
 import 'categories_screen.dart';
 import 'income_screen.dart';
@@ -77,6 +78,11 @@ class _SpendingScreenState extends State<SpendingScreen> {
             ],
           ),
           actions: [
+            IconButton(
+              tooltip: 'Bills & subscriptions',
+              icon: const Icon(Icons.receipt_long),
+              onPressed: () => openBillsScreen(context),
+            ),
             IconButton(tooltip: 'Rules', icon: const Icon(Icons.rule), onPressed: () => openRulesScreen(context)),
             IconButton(
               tooltip: 'Edit categories',

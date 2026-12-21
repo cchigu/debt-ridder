@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../logic/default_categories.dart';
 import '../models/account.dart';
+import '../models/bill.dart';
 import '../models/budget.dart';
 import '../models/category.dart';
 import '../models/connection.dart';
@@ -117,6 +118,18 @@ class FirestoreRepository implements FinanceRepository {
   @override
   Future<void> saveIncomeOverride(IncomeOverride o) =>
       o.isEmpty ? _income.doc(o.key).delete() : _income.doc(o.key).set(o.toMap());
+
+  CollectionReference<Map<String, dynamic>> get _bills => _user.collection('bills');
+
+  @override
+  Stream<Map<String, BillOverride>> watchBills() =>
+      _bills.snapshots().map((s) => {for (final d in s.docs) d.id: BillOverride.fromMap(d.id, d.data())});
+
+  @override
+  Future<void> saveBill(BillOverride b) => b.isEmpty ? _bills.doc(b.key).delete() : _bills.doc(b.key).set(b.toMap());
+
+  @override
+  Future<void> deleteBill(String key) => _bills.doc(key).delete();
 
   CollectionReference<Map<String, dynamic>> get _budgets => _user.collection('budgets');
 

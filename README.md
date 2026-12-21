@@ -20,7 +20,7 @@ A personal finance app for Android (Samsung S23 Ultra) that pulls every card, lo
   - loans at minimum until higher-APR cards are gone; prepayment-penalty check
   - debt-free date, total interest, month-by-month schedule, what-if slider, windfalls
   - payments are made in the bank apps; the app ticks them off when they post
-- [ ] **7. Bills & subscriptions** — recurring-charge detection, bill calendar, reminders before due dates, price-increase alerts, cancel list with links.
+- [x] **7. Bills & subscriptions** — recurring-charge detection, bill calendar, reminders before due dates, price-increase alerts, cancel list with links.
 - [ ] **8. Cash-flow forecast & net worth** — 30–90 day projected checking balance with overdraft warning; assets minus debts over time.
 - [ ] **9. Reports & monthly review** — spending trends, income-to-spending flow chart, debt-free countdown, CSV export.
 - [ ] **10. Polish** — home-screen widget (safe-to-spend + next bill), fingerprint lock, app icon.

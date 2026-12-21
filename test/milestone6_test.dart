@@ -59,8 +59,14 @@ Txn txn(String account, DateTime date, int cents, {String? pfc, String? detail, 
   pfcDetailed: detail,
 );
 
-Txn cardPayment(String account, DateTime d, int cents) =>
-    txn(account, d, -cents, pfc: 'LOAN_PAYMENTS', detail: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT', name: 'PAYMENT THANK YOU');
+Txn cardPayment(String account, DateTime d, int cents) => txn(
+  account,
+  d,
+  -cents,
+  pfc: 'LOAN_PAYMENTS',
+  detail: 'LOAN_PAYMENTS_CREDIT_CARD_PAYMENT',
+  name: 'PAYMENT THANK YOU',
+);
 
 const visa = Account(
   id: 'visa',
@@ -245,9 +251,17 @@ void main() {
       expect([w.month, w.cents, w.note], [Month(2027, 4), 150000, 'Tax refund']);
       expect(Windfall.fromMap({'month': 'soon', 'cents': 5}), isNull);
       final p = UserPrefs.fromMap(
-        UserPrefs(debtMonthlyCents: 90000, debtStrategy: Strategy.snowball, creditScoreMode: true, windfalls: [w]).toMap(),
+        UserPrefs(
+          debtMonthlyCents: 90000,
+          debtStrategy: Strategy.snowball,
+          creditScoreMode: true,
+          windfalls: [w],
+        ).toMap(),
       );
-      expect([p.debtMonthlyCents, p.debtStrategy, p.creditScoreMode, p.windfalls.length], [90000, Strategy.snowball, true, 1]);
+      expect(
+        [p.debtMonthlyCents, p.debtStrategy, p.creditScoreMode, p.windfalls.length],
+        [90000, Strategy.snowball, true, 1],
+      );
     });
   });
 
@@ -341,14 +355,19 @@ void main() {
     expect(find.byKey(const Key('debtFree')), findsOneWidget);
     expect(find.textContaining('Smallest balance first would cost'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('row_store')), matching: find.text('Paid')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('row_visa')), matching: find.textContaining('Due Dec 28, in 7 days')), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('row_visa')), matching: find.textContaining('Due Dec 28, in 7 days')),
+      findsOneWidget,
+    );
     expect(find.text(r'This month: $500'), findsOneWidget);
 
     final scroll = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(find.byKey(const Key('strategy')), 200, scrollable: scroll);
     await tester.ensureVisible(find.byKey(const Key('strategy')));
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byKey(const Key('strategy')), matching: find.text('Smallest balance first')));
+    await tester.tap(
+      find.descendant(of: find.byKey(const Key('strategy')), matching: find.text('Smallest balance first')),
+    );
     await tester.pumpAndSettle();
     expect(repo.prefs.debtStrategy, Strategy.snowball);
 
@@ -401,13 +420,7 @@ void main() {
 }
 
 extension on Account {
-  Account copyWithDue(int day) => Account(
-    id: id,
-    name: name,
-    type: type,
-    balanceCents: balanceCents,
-    dueDay: day,
-  );
+  Account copyWithDue(int day) => Account(id: id, name: name, type: type, balanceCents: balanceCents, dueDay: day);
 
   Account copyWithLastPayment(DateTime date, int cents) => Account(
     id: id,

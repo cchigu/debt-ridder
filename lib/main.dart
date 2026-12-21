@@ -13,6 +13,7 @@ import 'screens/sign_in_screen.dart';
 import 'services/auth.dart';
 import 'services/bank.dart';
 import 'services/notifications.dart';
+import 'services/reminders.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
 
@@ -77,7 +78,12 @@ class _SignedInState extends State<_SignedIn> {
   void initState() {
     super.initState();
     final repo = FirestoreRepository(widget.uid);
-    _data = FinanceData(repo, bank: PlaidBankService(), notifications: PushNotifications(messengerKey));
+    _data = FinanceData(
+      repo,
+      bank: PlaidBankService(),
+      notifications: PushNotifications(messengerKey),
+      reminders: LocalReminders(),
+    );
     // First sign-in: start with the default categories.
     unawaited(
       repo.ensureDefaultCategories().catchError((Object _) {

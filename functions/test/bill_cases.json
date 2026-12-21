@@ -1,0 +1,213 @@
+{
+  "keys": [
+    {
+      "title": "NETFLIX.COM 866-579-7172 CA",
+      "key": "netflix"
+    },
+    {
+      "title": "Netflix",
+      "key": "netflix"
+    },
+    {
+      "title": "SPOTIFY USA P1B2C3",
+      "key": "spotify"
+    },
+    {
+      "title": "CITY POWER & LIGHT ONLINE PMT",
+      "key": "city_power"
+    },
+    {
+      "title": "ACH DEBIT GEICO DES:INS PREM ID:123 PPD",
+      "key": "geico_ins"
+    },
+    {
+      "title": "Planet Fitness Inc",
+      "key": "planet_fitness"
+    },
+    {
+      "title": "***",
+      "key": "charge"
+    },
+    {
+      "title": "AMZN Mktp US*2K4",
+      "key": "amzn_mktp"
+    },
+    {
+      "title": "AT&T BILL PAYMENT",
+      "key": "at"
+    },
+    {
+      "title": "T-MOBILE AUTO PAY",
+      "key": "mobile"
+    },
+    {
+      "title": "IN-N-OUT BURGER CA",
+      "key": "in_out"
+    }
+  ],
+  "cycles": [
+    {
+      "dates": [
+        "2026-11-09",
+        "2026-11-02",
+        "2026-10-26",
+        "2026-10-19",
+        "2026-10-12",
+        "2026-10-05"
+      ],
+      "cycle": "weekly"
+    },
+    {
+      "dates": [
+        "2026-10-16",
+        "2026-10-02",
+        "2026-09-18",
+        "2026-09-04",
+        "2026-08-21",
+        "2026-08-07"
+      ],
+      "cycle": "biweekly"
+    },
+    {
+      "dates": [
+        "2026-12-05",
+        "2026-11-05",
+        "2026-10-05",
+        "2026-09-05",
+        "2026-08-05",
+        "2026-07-05"
+      ],
+      "cycle": "monthly"
+    },
+    {
+      "dates": [
+        "2026-08-05",
+        "2026-07-05"
+      ],
+      "cycle": null
+    },
+    {
+      "dates": [
+        "2026-12-05",
+        "2026-11-03",
+        "2026-10-06",
+        "2026-09-05",
+        "2026-08-04"
+      ],
+      "cycle": "monthly"
+    },
+    {
+      "dates": [
+        "2026-12-05",
+        "2026-11-05",
+        "2026-09-05",
+        "2026-08-05",
+        "2026-07-05"
+      ],
+      "cycle": "monthly"
+    },
+    {
+      "dates": [
+        "2026-12-01",
+        "2026-09-02",
+        "2026-06-01",
+        "2026-03-03"
+      ],
+      "cycle": "quarterly"
+    },
+    {
+      "dates": [
+        "2026-12-01",
+        "2025-12-03"
+      ],
+      "cycle": "yearly"
+    },
+    {
+      "dates": [
+        "2026-12-01",
+        "2026-06-03"
+      ],
+      "cycle": null
+    },
+    {
+      "dates": [
+        "2026-12-20",
+        "2026-12-11",
+        "2026-11-29",
+        "2026-11-02"
+      ],
+      "cycle": null
+    }
+  ],
+  "prices": [
+    {
+      "amounts": [
+        1799,
+        1549,
+        1549,
+        1549
+      ],
+      "change": {
+        "from": 1549,
+        "to": 1799
+      }
+    },
+    {
+      "amounts": [
+        1549,
+        1549,
+        1549,
+        1549
+      ],
+      "change": null
+    },
+    {
+      "amounts": [
+        1599,
+        1549,
+        1549,
+        1549
+      ],
+      "change": {
+        "from": 1549,
+        "to": 1599
+      }
+    },
+    {
+      "amounts": [
+        1499,
+        1549,
+        1549
+      ],
+      "change": {
+        "from": 1549,
+        "to": 1499
+      }
+    },
+    {
+      "amounts": [
+        14000,
+        8000,
+        10500,
+        12000
+      ],
+      "change": null
+    },
+    {
+      "amounts": [
+        2000,
+        1000
+      ],
+      "change": null
+    },
+    {
+      "amounts": [
+        10050,
+        10000,
+        10010,
+        9990
+      ],
+      "change": null
+    }
+  ]
+}

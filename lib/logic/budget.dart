@@ -1,6 +1,7 @@
 import '../models/account.dart';
 import '../models/budget.dart';
 import '../models/category.dart';
+import 'bills.dart';
 import 'categorize.dart';
 import 'income.dart';
 import 'monthly.dart';
@@ -111,6 +112,7 @@ class SafeToSpend {
     required this.cashCents,
     required this.bills,
     required this.essentialsLeftCents,
+    this.recurring = const [],
     required this.until,
     required this.untilPayday,
     required this.today,
@@ -125,13 +127,18 @@ class SafeToSpend {
   /// Unspent money in budgets for essentials this month.
   final int essentialsLeftCents;
 
+  /// Bills and subscriptions charged to checking before [until], in
+  /// categories without a budget (a budget's leftover already covers them).
+  final List<({DateTime date, Bill bill})> recurring;
+  int get recurringCents => recurring.fold(0, (s, r) => s + r.bill.amountCents);
+
   /// The next payday, or the start of next month without one.
   final DateTime until;
   final bool untilPayday;
   final DateTime today;
 
   int get billsCents => bills.fold(0, (sum, d) => sum + (d.account.minPaymentCents ?? 0));
-  int get safeCents => cashCents - billsCents - essentialsLeftCents;
+  int get safeCents => cashCents - billsCents - recurringCents - essentialsLeftCents;
   int get days {
     final d = daysUntil(until, today);
     return d < 1 ? 1 : d;
@@ -146,6 +153,7 @@ class SafeToSpend {
     required Categorizer cz,
     required IncomePlan plan,
     required DateTime today,
+    BillPlan? recurringBills,
   }) {
     final t = DateTime(today.year, today.month, today.day);
     final payday = plan.nextPaycheck?.nextPay;
@@ -157,10 +165,26 @@ class SafeToSpend {
     for (final s in budgets) {
       if (cz.groupOf(s.categoryId) == CategoryGroup.essentials && s.leftCents > 0) essentials += s.leftCents;
     }
+    final checking = {
+      for (final a in active)
+        if (a.type == AccountType.checking) a.id,
+    };
+    final budgeted = {for (final s in budgets) s.categoryId};
+    final recurring = <({DateTime date, Bill bill})>[
+      for (final r
+          in recurringBills?.dueBetween(t.subtract(const Duration(days: 3)), until) ??
+              const <({DateTime date, Bill bill})>[])
+        if (r.date.isBefore(until) &&
+            !budgeted.contains(r.bill.categoryId) &&
+            !r.bill.looksCanceled &&
+            (r.bill.manual || checking.contains(r.bill.accountId)))
+          r,
+    ];
     return SafeToSpend(
       cashCents: cash,
       bills: bills,
       essentialsLeftCents: essentials,
+      recurring: recurring,
       until: until,
       untilPayday: payday != null,
       today: t,

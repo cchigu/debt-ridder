@@ -37,6 +37,7 @@ export interface Split {
 
 export interface Edit {
   categoryId?: string | null;
+  rename?: string | null;
   splits?: Split[];
 }
 
@@ -136,8 +137,22 @@ export class Categorizer {
     return id && this.categoryIds.has(id) ? id : UNCATEGORIZED;
   }
 
+  private editFor(t: Txn): Edit | undefined {
+    return this.edits.get(t.id) ?? (t.pendingTransactionId ? this.edits.get(t.pendingTransactionId) : undefined);
+  }
+
+  /** The name the app shows: the person's rename, a rule's, or the bank's. */
+  title(t: Txn): string {
+    const rename = this.editFor(t)?.rename?.trim();
+    if (rename) return rename;
+    const rule = this.rules.find((r) => ruleMatches(r, t));
+    const renameTo = rule?.renameTo?.trim();
+    if (renameTo) return renameTo;
+    return t.merchantName?.trim() ? t.merchantName : t.name;
+  }
+
   splits(t: Txn): Split[] {
-    const edit = this.edits.get(t.id) ?? (t.pendingTransactionId ? this.edits.get(t.pendingTransactionId) : undefined);
+    const edit = this.editFor(t);
     if (edit?.splits && edit.splits.length > 1) {
       return edit.splits.map((s) => ({ categoryId: this.known(s.categoryId), amountCents: s.amountCents }));
     }

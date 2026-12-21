@@ -362,18 +362,11 @@ class _Settings extends StatelessWidget {
     );
     if (result == null) return;
     unawaited(
-      data.repo.savePrefs(result < 0 ? _withoutAmount(data.prefs) : data.prefs.copyWith(debtMonthlyCents: result)),
+      data.repo.savePrefs(
+        result < 0 ? data.prefs.copyWith(clearDebtMonthly: true) : data.prefs.copyWith(debtMonthlyCents: result),
+      ),
     );
   }
-
-  UserPrefs _withoutAmount(UserPrefs p) => UserPrefs(
-    everyDollar: p.everyDollar,
-    budgetAlerts: p.budgetAlerts,
-    utcOffsetMinutes: p.utcOffsetMinutes,
-    debtStrategy: p.debtStrategy,
-    creditScoreMode: p.creditScoreMode,
-    windfalls: p.windfalls,
-  );
 }
 
 /// "What if I paid $X more each month?"

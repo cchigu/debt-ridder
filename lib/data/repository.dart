@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../logic/default_categories.dart';
 import '../models/account.dart';
+import '../models/bill.dart';
 import '../models/budget.dart';
 import '../models/category.dart';
 import '../models/connection.dart';
@@ -49,6 +50,13 @@ abstract class FinanceRepository {
 
   /// Saves a correction, or deletes it when it changes nothing.
   Future<void> saveIncomeOverride(IncomeOverride o);
+
+  /// The person's changes to bills, and bills added by hand, by key.
+  Stream<Map<String, BillOverride>> watchBills();
+
+  /// Saves a change, or deletes it when it changes nothing.
+  Future<void> saveBill(BillOverride bill);
+  Future<void> deleteBill(String key);
 
   /// Budgets, by category id.
   Stream<Map<String, Budget>> watchBudgets();
@@ -101,8 +109,12 @@ class MemoryRepository implements FinanceRepository {
     List<TxnEdit> edits = const [],
     List<IncomeOverride> incomeOverrides = const [],
     List<Budget> budgets = const [],
+    List<BillOverride> bills = const [],
     this.prefs = const UserPrefs(),
   }) {
+    for (final b in bills) {
+      _bills[b.key] = b;
+    }
     for (final b in budgets) {
       _budgets[b.categoryId] = b;
     }
@@ -239,6 +251,32 @@ class MemoryRepository implements FinanceRepository {
       _edits[edit.txnId] = edit;
     }
     _editsCtl.add(edits);
+  }
+
+  final _bills = <String, BillOverride>{};
+  final _billsCtl = StreamController<Map<String, BillOverride>>.broadcast();
+  Map<String, BillOverride> get bills => Map.of(_bills);
+
+  @override
+  Stream<Map<String, BillOverride>> watchBills() async* {
+    yield bills;
+    yield* _billsCtl.stream;
+  }
+
+  @override
+  Future<void> saveBill(BillOverride b) async {
+    if (b.isEmpty) {
+      _bills.remove(b.key);
+    } else {
+      _bills[b.key] = b;
+    }
+    _billsCtl.add(bills);
+  }
+
+  @override
+  Future<void> deleteBill(String key) async {
+    _bills.remove(key);
+    _billsCtl.add(bills);
   }
 
   Map<String, Budget> get budgets => Map.of(_budgets);

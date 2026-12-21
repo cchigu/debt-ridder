@@ -43,6 +43,9 @@ dependencies:
   cloud_functions: ^7.2.0
   plaid_flutter: ^6.0.1
   firebase_messaging: ^17.2.0
+  flutter_local_notifications: ^23.2.0
+  timezone: ^0.11.2
+  url_launcher: ^6.3.3
 dev_dependencies:
   flutter_test:
     sdk: flutter

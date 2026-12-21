@@ -4,6 +4,7 @@ import * as logger from "firebase-functions/logger";
 
 import type { Plaid } from "plaid";
 
+import { checkPrices } from "./bills";
 import { checkBudgets } from "./budgets";
 import { indexLiabilities, mapAccount, mapTransaction, type LiabilityIndex } from "./mapping";
 import { describePlaidError, plaid, plaidErrorCode } from "./plaid";
@@ -113,6 +114,7 @@ async function syncOnce(itemId: string, item: SecretItem, parts: SyncParts): Pro
     if (changed > 0) {
       // Never let an alert problem mark the bank connection as broken.
       await checkBudgets(uid).catch((e) => logger.warn("budget alerts failed", { uid, error: String(e) }));
+      await checkPrices(uid).catch((e) => logger.warn("price alerts failed", { uid, error: String(e) }));
     }
   } catch (e) {
     const code = plaidErrorCode(e);

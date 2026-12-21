@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../data/finance_data.dart';
+import '../logic/bill_calendar.dart';
 import '../logic/budget.dart';
 import '../logic/money.dart';
 import '../logic/summary.dart';
@@ -12,6 +13,7 @@ import '../widgets/bank_actions.dart';
 import '../widgets/common.dart';
 import 'account_editor.dart';
 import 'income_screen.dart';
+import 'bills_screen.dart';
 import 'spending_screen.dart';
 
 /// Where things stand: debt, cash, credit use and what's due next.
@@ -89,6 +91,7 @@ class _Overview extends StatelessWidget {
           _SafeToSpendCard(data: data, today: today),
           const SizedBox(height: 12),
         ],
+        if (data.billOverrides != null) ...[_BillsCard(data: data, today: today), const SizedBox(height: 12)],
         Card(
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -216,6 +219,7 @@ class _SafeToSpendCard extends StatelessWidget {
       cz: data.categorizer,
       plan: data.income(today),
       today: today,
+      recurringBills: data.bills(today),
     );
     final warn = statuses.where((s) => s.level != BudgetLevel.ok).toList()
       ..sort((a, b) => b.fraction.compareTo(a.fraction));
@@ -260,6 +264,8 @@ class _SafeToSpendCard extends StatelessWidget {
             const SizedBox(height: 6),
             line('Checking', safe.cashCents),
             if (safe.billsCents > 0) line('− Minimum payments due by then (${safe.bills.length})', -safe.billsCents),
+            if (safe.recurringCents > 0)
+              line('− Bills from checking by then (${safe.recurring.length})', -safe.recurringCents),
             if (safe.essentialsLeftCents > 0) line('− Still to spend in essentials budgets', -safe.essentialsLeftCents),
             for (final s in warn.take(3))
               Padding(
@@ -274,6 +280,91 @@ class _SafeToSpendCard extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bills in the next week, and a way into the bills screen.
+class _BillsCard extends StatelessWidget {
+  const _BillsCard({required this.data, required this.today});
+
+  final FinanceData data;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final t = DateTime(today.year, today.month, today.day);
+    final plan = data.bills(t);
+    final week = calendarItems(
+      bills: plan,
+      debts: null,
+      from: t.subtract(const Duration(days: 3)),
+      to: t.add(const Duration(days: 7)),
+    ).where((i) => !i.paid).toList();
+    final total = week.fold(0, (s, i) => s + i.cents);
+    final increases = plan.increasesSince(t.subtract(const Duration(days: 30)));
+    String when(DateTime d) {
+      final days = d.difference(t).inDays;
+      return days < 0
+          ? 'expected ${DateFormat('MMM d').format(d)}'
+          : days == 0
+          ? 'today'
+          : days == 1
+          ? 'tomorrow'
+          : DateFormat('EEE').format(d);
+    }
+
+    return Card(
+      key: const Key('homeBills'),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => openBillsScreen(context),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      week.isEmpty ? 'No bills this week' : 'Bills this week: ${formatCents(total, showCents: false)}',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
+              for (final i in week.take(3))
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text('${i.name} · ${when(i.date)}', overflow: TextOverflow.ellipsis)),
+                      Text('${i.estimate ? '~' : ''}${formatCents(i.cents)}'),
+                    ],
+                  ),
+                ),
+              if (week.length > 3) Text('and ${week.length - 3} more', style: theme.textTheme.bodySmall),
+              for (final b in increases.take(2))
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    '${b.name} went up ${formatCents(b.priceChange!.diffCents)}',
+                    style: TextStyle(color: scheme.negative, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              const SizedBox(height: 4),
+              Text(
+                '${plan.active.length} recurring · ${formatCents(plan.monthlyCents, showCents: false)}/month',
+                style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
         ),
       ),
     );

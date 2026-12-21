@@ -61,6 +61,9 @@ class UserPrefs {
     this.debtStrategy = Strategy.avalanche,
     this.creditScoreMode = false,
     this.windfalls = const [],
+    this.billReminders = false,
+    this.reminderDays = 2,
+    this.priceAlerts = false,
   });
 
   /// Give every dollar a job: budget all expected income.
@@ -82,6 +85,15 @@ class UserPrefs {
   /// One-time extra payments planned for later months.
   final List<Windfall> windfalls;
 
+  /// Phone reminders before bills and card or loan payments are due.
+  final bool billReminders;
+
+  /// How many days before (0 = on the day).
+  final int reminderDays;
+
+  /// Push alerts when a subscription or bill costs more than before.
+  final bool priceAlerts;
+
   UserPrefs copyWith({
     bool? everyDollar,
     bool? budgetAlerts,
@@ -90,14 +102,21 @@ class UserPrefs {
     Strategy? debtStrategy,
     bool? creditScoreMode,
     List<Windfall>? windfalls,
+    bool? billReminders,
+    int? reminderDays,
+    bool? priceAlerts,
+    bool clearDebtMonthly = false,
   }) => UserPrefs(
     everyDollar: everyDollar ?? this.everyDollar,
     budgetAlerts: budgetAlerts ?? this.budgetAlerts,
     utcOffsetMinutes: utcOffsetMinutes ?? this.utcOffsetMinutes,
-    debtMonthlyCents: debtMonthlyCents ?? this.debtMonthlyCents,
+    debtMonthlyCents: clearDebtMonthly ? null : debtMonthlyCents ?? this.debtMonthlyCents,
     debtStrategy: debtStrategy ?? this.debtStrategy,
     creditScoreMode: creditScoreMode ?? this.creditScoreMode,
     windfalls: windfalls ?? this.windfalls,
+    billReminders: billReminders ?? this.billReminders,
+    reminderDays: reminderDays ?? this.reminderDays,
+    priceAlerts: priceAlerts ?? this.priceAlerts,
   );
 
   Map<String, Object?> toMap() => {
@@ -108,6 +127,9 @@ class UserPrefs {
     'debtStrategy': debtStrategy.name,
     'creditScoreMode': creditScoreMode,
     'windfalls': [for (final w in windfalls) w.toMap()],
+    'billReminders': billReminders,
+    'reminderDays': reminderDays,
+    'priceAlerts': priceAlerts,
   };
 
   factory UserPrefs.fromMap(Map<String, Object?>? m) => UserPrefs(
@@ -118,5 +140,8 @@ class UserPrefs {
     debtStrategy: Strategy.fromName(m?['debtStrategy'] as String?),
     creditScoreMode: (m?['creditScoreMode'] as bool?) ?? false,
     windfalls: [for (final w in (m?['windfalls'] as List?) ?? const []) ?Windfall.fromMap(w)],
+    billReminders: (m?['billReminders'] as bool?) ?? false,
+    reminderDays: ((m?['reminderDays'] as num?)?.toInt() ?? 2).clamp(0, 14),
+    priceAlerts: (m?['priceAlerts'] as bool?) ?? false,
   );
 }
